@@ -21,6 +21,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Постоянный адрес /downloads/AnyEat.apk: на него ссылаются сайт и письма.
+      # Это копия самой новой версии из downloads/, в git её нет.
+      - name: Publish the newest APK under a permanent name
+        run: |
+          latest=$(ls downloads/AnyEat-*.apk | sort -V | tail -1)
+          test -n "$latest"
+          cp "$latest" downloads/AnyEat.apk
+          echo "downloads/AnyEat.apk = $latest" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:

@@ -70,9 +70,9 @@
     var fbConsentRow = document.getElementById('fb-consent-row');
     var fbMessage = document.getElementById('fb-message');
     var hints = {
-      problem: 'Что случилось? На каком экране? Что ты ожидал увидеть?',
+      problem: 'Что случилось? На каком экране? Что Вы ожидали увидеть?',
       suggestion: 'Чего не хватает или что можно сделать удобнее?',
-      question: 'О чём хочешь спросить?'
+      question: 'О чём хотите спросить?'
     };
 
     fbForm.querySelectorAll('input[name="feedback_type"]').forEach(function (radio) {
@@ -86,9 +86,9 @@
       if (data.get('website')) return;
       var message = String(data.get('message') || '').trim();
       var email = String(data.get('email') || '').trim();
-      if (!message) { say(fbStatus, 'Напиши пару слов, и мы разберёмся', 'error'); return; }
-      if (email && !/^\S+@\S+\.\S+$/.test(email)) { say(fbStatus, 'Проверь адрес email или оставь поле пустым', 'error'); return; }
-      if (email && !data.get('consent')) { say(fbStatus, 'Поставь галочку согласия, чтобы мы могли ответить на email', 'error'); return; }
+      if (!message) { say(fbStatus, 'Напишите пару слов, и мы разберёмся', 'error'); return; }
+      if (email && !/^\S+@\S+\.\S+$/.test(email)) { say(fbStatus, 'Проверьте адрес email или оставьте поле пустым', 'error'); return; }
+      if (email && !data.get('consent')) { say(fbStatus, 'Поставьте галочку согласия, чтобы мы могли ответить на email', 'error'); return; }
 
       var button = fbForm.querySelector('button[type="submit"]');
       button.disabled = true;
@@ -105,7 +105,7 @@
         fbMessage.placeholder = hints.problem;
         say(fbStatus, 'Спасибо! Мы прочитаем сообщение' + (email ? ' и ответим на email' : ''), 'ok');
       }).catch(function () {
-        say(fbStatus, 'Не получилось отправить. Попробуй ещё раз чуть позже', 'error');
+        say(fbStatus, 'Не получилось отправить. Попробуйте ещё раз чуть позже', 'error');
       }).then(function () { button.disabled = false; });
     });
   }
@@ -119,8 +119,8 @@
       var data = new FormData(form);
       var email = String(data.get('email') || '').trim();
       if (data.get('website')) return;
-      if (!/^\S+@\S+\.\S+$/.test(email)) { say(status, 'Проверь адрес email', 'error'); return; }
-      if (!data.get('consent')) { say(status, 'Поставь галочку согласия, чтобы мы могли написать тебе', 'error'); return; }
+      if (!/^\S+@\S+\.\S+$/.test(email)) { say(status, 'Проверьте адрес email', 'error'); return; }
+      if (!data.get('consent')) { say(status, 'Поставьте галочку согласия, чтобы мы могли написать Вам', 'error'); return; }
       var button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       say(status, 'Отправляем…', '');
@@ -136,7 +136,7 @@
         say(status, 'Готово! Напишем, когда AnyEat появится в сторах', 'ok');
         form.classList.add('is-done');
       }).catch(function () {
-        say(status, 'Не получилось отправить. Попробуй ещё раз чуть позже', 'error');
+        say(status, 'Не получилось отправить. Попробуйте ещё раз чуть позже', 'error');
       }).then(function () { button.disabled = false; });
     });
   }

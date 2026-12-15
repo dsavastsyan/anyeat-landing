@@ -59,18 +59,12 @@ button { font: inherit; color: inherit; }
 .ae-nav { display: flex; gap: 30px; margin-left: auto; font-size: 14px; color: #6A5047; }
 .ae-nav a { position: relative; text-decoration: none; padding: 26px 0; transition: color .2s ease; }
 .ae-nav a:hover { color: #B94741; }
-.ae-nav a.is-active { color: #2B1D18; font-weight: 600; }
+.ae-nav a.is-active { color: #2B1D18; font-weight: 600; white-space: nowrap; }
 .ae-nav a.is-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: #FE6258; }
 .ae-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 42px; padding: 0 17px; border: 1.5px solid #B94741; border-radius: 999px; color: #B94741; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .2s ease, color .2s ease; }
 .ae-btn:hover { background: #B94741; color: #fff; }
 .ae-arrow { display: inline-block; flex: none; }
 
-.ae-sub { background: rgba(245, 241, 230, 0.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
-.ae-sub__row { display: flex; align-items: center; gap: 12px 24px; min-height: 60px; }
-.ae-sub__title { font-weight: 600; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); white-space: nowrap; }
-.ae-sub__nav { display: flex; gap: 24px; margin-left: auto; }
-.ae-sub__nav a { font-size: 15px; font-weight: 500; text-decoration: none; padding: 8px 0; }
-.ae-sub__nav a:hover { color: var(--terra); }
 
 /* ---------- Кнопки и метки ---------- */
 .btn {
@@ -407,8 +401,7 @@ a.learn-lesson:hover { background: var(--paper); }
   .ae-top__row { gap: 12px; min-height: 64px; }
   .ae-nav a { padding-block: 20px; }
   .ae-btn { min-height: 44px; padding-inline: 12px; font-size: 11px; }
-  .ae-sub__nav { display: none; }
-  .ae-sub__row { justify-content: space-between; }
+  .ae-top .btn { display: none; }
   .ae-foot__row { grid-template-columns: 1fr; gap: 12px; justify-items: start; padding-block: 24px; }
   .ae-foot__row p { text-align: left; }
   .ae-foot__row > a:last-child { justify-self: start; }
@@ -417,8 +410,3 @@ a.learn-lesson:hover { background: var(--paper); }
 /* Оболочка AnyEat сохраняет шрифт сайта */
 .ae-top, .ae-foot { font-family: "Golos Text", system-ui, sans-serif; }
 
-@media (max-width: 520px) {
-  .ae-sub__row { gap: 8px; }
-  .ae-sub__title { font-size: 15px; white-space: normal; line-height: 1.2; }
-  .ae-sub__row .btn--small { padding-inline: 14px; font-size: 14px; white-space: nowrap; }
-}

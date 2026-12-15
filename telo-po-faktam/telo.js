@@ -3,8 +3,11 @@
   'use strict';
 
   var BASE = '/telo-po-faktam/';
-  // Демо личного кабинета: без входа показываем кабинет тарифа «Основы» ('osnovy' | 'polny' | 'maksimum').
-  var TIER = 'osnovy';
+  // Тариф пользователя ('osnovy' | 'polny' | 'maksimum' | null) приходит с сервера после входа по ссылке из бота.
+  var TIER = null;
+  // API бота курса: проверяет вход и тариф и отдаёт конспекты. Платные тексты в статический сайт не попадают.
+  var API_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://pd.restaurantsecret.ru';
+  var SESSION_KEY = 'telo_course_session_v1';
   // Доступ, бесплатный урок и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026).
   // TODO: подставить ссылку на бота (например 'https://t.me/имя_бота'), когда бот будет создан в BotFather.
   // Пока ссылки пусты: кнопка бесплатного урока ведёт на страницу урока, кнопки тарифов показывают пояснение.
@@ -65,6 +68,43 @@
 
   function rub(value) {
     return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+  }
+
+  function getSession() { try { return window.localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } }
+  function setSession(value) {
+    try { if (value) window.localStorage.setItem(SESSION_KEY, value); else window.localStorage.removeItem(SESSION_KEY); } catch (e) { /* хранилище недоступно */ }
+  }
+
+  /* Запрос к API бота: {status, body}. Сетевая ошибка отклоняет промис. */
+  function api(path, options) {
+    options = options || {};
+    var headers = {};
+    var session = getSession();
+    if (session) headers.Authorization = 'Bearer ' + session;
+    if (options.body) headers['Content-Type'] = 'application/json';
+    return fetch(API_URL + path, { method: options.method || 'GET', headers: headers, body: options.body ? JSON.stringify(options.body) : undefined })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) { return { status: response.status, body: body }; });
+      });
+  }
+
+  /* Вход: одноразовая ссылка из бота (?t=...) меняется на сессию; иначе проверяем сохранённую сессию.
+     Результат: {tier} | {error: 'link'} | null (не вошли). */
+  function authenticate() {
+    var token = new URLSearchParams(location.search).get('t');
+    if (token) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* не страшно */ }
+      return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
+        if (r.status === 200 && r.body.session) { setSession(r.body.session); return { tier: r.body.tier }; }
+        return { error: 'link' };
+      });
+    }
+    if (!getSession()) return Promise.resolve(null);
+    return api('/api/course/me').then(function (r) {
+      if (r.status === 200) return { tier: r.body.tier };
+      if (r.status === 401) setSession('');
+      return null;
+    });
   }
 
   function tierIncluded(topicTier, userTier) {
@@ -171,6 +211,38 @@
       for (var i = 0; i < block[1]; i++) lines.push(h('span', { class: 'notes__line' + (i === block[1] - 1 ? ' notes__line--short' : ''), 'aria-hidden': 'true' }));
       return h('div', { class: 'notes__block' }, [h('h3', { class: 'notes__heading', text: block[0] })].concat(lines));
     })));
+  }
+
+  function segmentNode(seg) {
+    var text = String(seg.t || '');
+    var node = document.createTextNode(text);
+    if (seg.b) { var b = document.createElement('strong'); b.appendChild(node); node = b; }
+    if (seg.i) { var i = document.createElement('em'); i.appendChild(node); node = i; }
+    if (seg.href && /^https?:\/\//.test(seg.href)) {
+      var a = document.createElement('a');
+      a.href = seg.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.appendChild(node); node = a;
+    }
+    return node;
+  }
+
+  /* Конспект из ответа API: абзацы из сегментов, только textContent. */
+  function notesFrom(paragraphs) {
+    var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' })];
+    if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
+    (paragraphs || []).forEach(function (segments) {
+      var p = h('p', { class: 'notes__p' });
+      segments.forEach(function (seg) { p.appendChild(segmentNode(seg)); });
+      children.push(p);
+    });
+    return h('section', { class: 'notes notes--text', 'aria-labelledby': 'notes-title' }, children);
+  }
+
+  function videoBlock(url) {
+    if (url && /^https?:\/\//.test(url)) {
+      return h('a', { class: 'btn btn--ink', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Смотреть видео' });
+    }
+    return player();
   }
 
   function bar(value, max, label) {
@@ -334,10 +406,10 @@
         h('h1', { class: 'lesson__title', text: lesson.title }),
         lesson.duration ? h('p', { class: 'lesson__meta', text: lesson.duration }) : null
       ]),
-      player(),
+      opts.content ? videoBlock(opts.content.video_url) : player(),
       lesson.objective ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.action || null,
-      notes()
+      opts.content ? notesFrom(opts.content.notes) : notes()
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
@@ -373,23 +445,71 @@
         h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Открыть в Telegram' })
       ])
     ]);
-    lessonScreen(app, {
-      lesson: lesson,
-      crumb: backLink(BASE, 'К описанию курса'),
-      items: items,
-      action: h('p', { class: 'free-note', text: 'Этот урок открыт без оплаты и без карты.' }),
-      footer: cta
-    });
+    // Текст бесплатного урока открыт всем. Если сервер недоступен, остаётся заглушка.
+    api('/api/course/lesson/' + encodeURIComponent(lesson.id))
+      .then(function (r) { return r.status === 200 ? r.body : null; })
+      .catch(function () { return null; })
+      .then(function (content) {
+        lessonScreen(app, {
+          lesson: lesson,
+          crumb: backLink(BASE, 'К описанию курса'),
+          items: items,
+          content: content,
+          action: h('p', { class: 'free-note', text: 'Этот урок открыт без оплаты и без карты.' }),
+          footer: cta
+        });
+      });
   }
 
   /* ---------- Кабинет ---------- */
 
+  function loginScreen(app, kind) {
+    var copy = {
+      login: ['Вход в кабинет', 'Кабинет открывается по ссылке из Telegram-бота курса. Откройте бота, нажмите «Открыть курс на сайте», и вы попадёте сюда уже со своим тарифом.'],
+      link: ['Ссылка устарела', 'Ссылка для входа одноразовая и действует 15 минут. Откройте бота и нажмите «Открыть курс на сайте» ещё раз.'],
+      none: ['Тариф не оформлен', 'У этого аккаунта пока нет доступа к платным урокам. Оформить тариф можно в Telegram-боте курса.']
+    }[kind] || [];
+    app.appendChild(h('div', { class: 'page-top' }, [backLink(BASE, 'К описанию курса')]));
+    app.appendChild(h('div', { class: 'locked sticker', style: 'margin-top:20px' }, [
+      icon('lock'),
+      h('h1', { class: 'lesson__title', text: copy[0] }),
+      h('p', { text: copy[1] }),
+      h('div', { class: 'cta__actions' }, [
+        h('a', { class: 'btn btn--ink', href: botLink('site', BASE + '#tariffs'), text: 'Открыть Telegram-бота' }),
+        h('a', { class: 'btn btn--line', href: BASE, text: 'К описанию курса' })
+      ])
+    ]));
+  }
+
+  function serverError(app) {
+    app.appendChild(h('p', { class: 'notfound', text: 'Не удалось связаться с сервером курса. Обновите страницу или попробуйте позже.' }));
+  }
+
+  function logout() {
+    api('/api/course/logout', { method: 'POST' }).catch(function () { /* сессия истечёт сама */ }).then(function () {
+      setSession('');
+      location.href = BASE;
+    });
+  }
+
   function renderLearn(outline, app) {
+    authenticate().then(function (auth) {
+      if (!auth) return loginScreen(app, 'login');
+      if (auth.error) return loginScreen(app, 'link');
+      if (!auth.tier) return loginScreen(app, 'none');
+      TIER = auth.tier;
+      renderCabinet(outline, app);
+    }).catch(function () { serverError(app); });
+  }
+
+  function renderCabinet(outline, app) {
     var done = readProgress();
     var available = allLessons(outline).filter(function (item) { return tierIncluded(item.topic.tier, TIER); });
     var doneCount = available.filter(function (item) { return done.indexOf(item.lesson.id) !== -1; }).length;
     var reset = h('button', { type: 'button', class: 'linkbtn', text: 'Сбросить прогресс', disabled: done.length === 0 });
     reset.addEventListener('click', function () { writeProgress([]); location.reload(); });
+    var exit = h('button', { type: 'button', class: 'linkbtn', text: 'Выйти' });
+    exit.addEventListener('click', logout);
 
     app.appendChild(h('div', { class: 'page-top' }, [backLink(BASE, 'К описанию курса')]));
     app.appendChild(h('header', { class: 'cabinet', style: 'margin-top:12px' }, [
@@ -401,10 +521,10 @@
       h('div', { class: 'cabinet__progress', role: 'status' }, [
         h('span', { class: 'cabinet__count', text: 'Пройдено ' + doneCount + ' из ' + available.length + ' ' + plural(available.length, 'урока', 'уроков', 'уроков') }),
         bar(doneCount, available.length, 'Общий прогресс'),
-        reset
+        reset,
+        exit
       ])
     ]));
-    app.appendChild(h('p', { class: 'demo-note', text: 'Это демо: вход и оплата пока не подключены, прогресс хранится только в этом браузере.' }));
 
     outline.parts.forEach(function (part) {
       var topics = outline.topics.filter(function (topic) { return topic.part === part.n; });
@@ -443,6 +563,22 @@
   /* ---------- Урок в кабинете ---------- */
 
   function renderLesson(outline, app) {
+    authenticate().then(function (auth) {
+      if (auth && auth.tier) TIER = auth.tier;
+      var id = new URLSearchParams(location.search).get('id') || '';
+      var found = allLessons(outline).filter(function (item) { return item.lesson.id === id; })[0];
+      var open = found && (found.lesson.free || tierIncluded(found.topic.tier, TIER));
+      if (found && !open && !auth) return loginScreen(app, 'login');
+      if (!found || !open) return renderLessonScreen(outline, app, null);
+      return api('/api/course/lesson/' + encodeURIComponent(id)).then(function (r) {
+        if (r.status === 401) { setSession(''); return loginScreen(app, 'login'); }
+        if (r.status !== 200) throw new Error('HTTP ' + r.status);
+        renderLessonScreen(outline, app, r.body);
+      });
+    }).catch(function () { serverError(app); });
+  }
+
+  function renderLessonScreen(outline, app, content) {
     var id = new URLSearchParams(location.search).get('id') || '';
     var all = allLessons(outline);
     var index = -1;
@@ -456,7 +592,7 @@
     var found = all[index];
     var lesson = Object.assign({}, found.lesson, { topic: found.topic });
     document.title = lesson.title + ': курс «Наука о фитнесе»';
-    var included = tierIncluded(found.topic.tier, TIER);
+    var included = lesson.free || tierIncluded(found.topic.tier, TIER);
     var done = readProgress();
     var topicDone = found.topic.lessons.filter(function (item) { return done.indexOf(item.id) !== -1; }).length;
     var prev = index > 0 ? all[index - 1] : null;
@@ -512,13 +648,17 @@
     var items = found.topic.lessons.map(function (item) {
       return { lesson: item, state: item.id === lesson.id ? 'current' : (done.indexOf(item.id) !== -1 ? 'done' : 'open'), href: BASE + 'lesson/?id=' + encodeURIComponent(item.id) };
     });
-    lessonScreen(app, { lesson: lesson, crumb: crumb, items: items, action: button, footer: pager });
+    lessonScreen(app, { lesson: lesson, crumb: crumb, items: items, content: content, action: button, footer: pager });
   }
 
   /* ---------- Запуск ---------- */
 
   function start() {
     var page = document.body.getAttribute('data-page');
+    if (getSession() && page !== 'learn') {
+      var headBtn = document.querySelector('.ae-top .btn');
+      if (headBtn) { headBtn.removeAttribute('data-bot'); headBtn.textContent = 'Мои уроки'; headBtn.setAttribute('href', BASE + 'learn/'); }
+    }
     var app = document.getElementById('app');
     var covers = fetch(BASE + 'covers/index.json', { cache: 'no-cache' })
       .then(function (response) { return response.ok ? response.json() : []; })

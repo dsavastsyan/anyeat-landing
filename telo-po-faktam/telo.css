@@ -427,3 +427,8 @@ a.learn-lesson:hover { background: var(--paper); }
 .audience { grid-template-columns: minmax(0, 1fr); }
 .fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 56px); }
 @media (max-width: 800px) { .fit { grid-template-columns: minmax(0, 1fr); } }
+
+/* Конспект из API: абзацы текста */
+.notes--text { gap: 16px; border-style: solid; border-width: 2px; }
+.notes__p { font-size: 18px; line-height: 1.6; max-width: 70ch; }
+.notes__p a { text-decoration: underline; text-underline-offset: 3px; }

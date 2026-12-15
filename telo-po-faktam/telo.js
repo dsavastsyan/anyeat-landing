@@ -5,8 +5,11 @@
   var BASE = '/telo-po-faktam/';
   // Демо личного кабинета: без входа показываем кабинет тарифа «Основы» ('osnovy' | 'polny' | 'maksimum').
   var TIER = 'osnovy';
-  // TODO: подставить ссылку на Telegram-канал, когда он будет готов. Пока ведёт на якорь этой же страницы.
-  var TELEGRAM_URL = '#telegram-todo';
+  // Доступ, бесплатный урок и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026).
+  // TODO: подставить ссылку на бота (например 'https://t.me/имя_бота'), когда бот будет создан в BotFather.
+  // Пока ссылки пусты: кнопка бесплатного урока ведёт на страницу урока, кнопки тарифов показывают пояснение.
+  var BOT_URL = '';
+  function botLink(param, fallback) { return BOT_URL ? BOT_URL + '?start=' + encodeURIComponent(param) : fallback; }
   var STORAGE_KEY = 'telo_course_progress_v1';
   var COVERS = [];
   var TIER_RANK = { osnovy: 0, polny: 1, maksimum: 2 };
@@ -186,7 +189,7 @@
     var s = stats(outline);
     setText('[data-stat="topics"]', String(s.topics));
     setText('[data-stat="lessons"]', String(s.lessons));
-    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ', ' + approx(s.durations.mid) + ' видео');
+    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с видео и конспектом');
     if (s.bounds) setText('[data-stat="bounds-title"]', 'Видеоуроки от ' + s.bounds.min + ' до ' + s.bounds.max + ' минут');
 
     var free = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
@@ -202,6 +205,7 @@
     renderSource(outline.sourceExample);
     setText('#faq-tiers', 'Глубиной. «Основы»: ' + topicsForTier(outline, 'osnovy') + ' тем, блок «Коротко» и список источников. «Полный»: ' + topicsForTier(outline, 'polny') + ' тем и блок «Как это работает». «Максимум»: все ' + s.topics + ' тем, три блока и обновления курса.');
     initSticky();
+    [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) { a.setAttribute('href', botLink(a.getAttribute('data-bot'), BASE + 'free/')); });
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView();
@@ -234,7 +238,7 @@
       var topics = outline.topics.filter(function (topic) { return topic.part === part.n; });
       var lessons = [];
       topics.forEach(function (topic) { lessons = lessons.concat(topic.lessons); });
-      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) + ', ' + approx(sumDurations(lessons).mid) + ' видео' : ' · уроки скоро');
+      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) : ' · уроки скоро');
       root.appendChild(h('details', { class: 'part', open: index === 0 }, [
         h('summary', { class: 'part__summary' }, [
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
@@ -243,7 +247,7 @@
         h('ul', { class: 'topics' }, topics.map(function (topic) { return topicTile(topic, freeId); }))
       ]));
     });
-    setText('#program-total', 'Всего ' + lessonsWord(s.lessons) + ', ' + approx(s.durations.mid) + ' видео.');
+    setText('#program-total', 'Всего ' + lessonsWord(s.lessons) + '.');
   }
 
   function renderTariffs(outline, s) {
@@ -252,10 +256,12 @@
     TIER_CARDS.forEach(function (tier) {
       var topics = topicsForTier(outline, tier.id);
       var stub = h('p', { class: 'tariff__stub', id: 'stub-' + tier.id, role: 'status' });
-      var buy = h('button', { type: 'button', class: 'btn btn--wide ' + (tier.recommended ? 'btn--terra' : 'btn--ink'), 'aria-describedby': 'stub-' + tier.id, text: 'Выбрать «' + tier.title + '»' });
-      buy.addEventListener('click', function () {
+      var buy = h('a', { class: 'btn btn--wide ' + (tier.recommended ? 'btn--terra' : 'btn--ink'), href: botLink(tier.id, '#tariffs'), 'aria-describedby': 'stub-' + tier.id, text: 'Оформить «' + tier.title + '» в Telegram' });
+      buy.addEventListener('click', function (event) {
+        if (BOT_URL) return;
+        event.preventDefault();
         [].forEach.call(root.querySelectorAll('.tariff__stub'), function (node) { node.textContent = ''; });
-        stub.textContent = 'Оплата откроется скоро';
+        stub.textContent = 'Доступ и оплата будут в Telegram-боте курса. Ссылку на бота опубликуем перед запуском.';
       });
       function group(title, items) {
         return h('div', { class: 'group' }, [
@@ -278,7 +284,7 @@
         stub,
         group('Что внутри', inside),
         group('Материалы', tier.materials),
-        group('Доступ', ['Разовая оплата', 'Без чата и кураторов'])
+        group('Доступ', ['Оформление и оплата в Telegram-боте', 'Разовая оплата', 'Без чата и кураторов'])
       ]));
     });
   }
@@ -365,7 +371,7 @@
       h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по глубине: от основных выводов до разбора исследований.' })]),
       h('div', { class: 'cta__actions' }, [
         h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
-        h('a', { class: 'btn btn--line', href: TELEGRAM_URL, text: 'Подписаться на Telegram' })
+        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Открыть в Telegram' })
       ])
     ]);
     lessonScreen(app, {

@@ -190,14 +190,11 @@
     setText('[data-stat="topics"]', String(s.topics));
     setText('[data-stat="lessons"]', String(s.lessons));
     setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с видео и конспектом');
-    if (s.bounds) setText('[data-stat="bounds-title"]', 'Видеоуроки от ' + s.bounds.min + ' до ' + s.bounds.max + ' минут');
 
     var free = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (free) {
       setText('#free-title', free.lesson.title);
       setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title + (free.lesson.duration ? ' · ' + free.lesson.duration : ''));
-      setText('#mock-title', free.lesson.title);
-      setText('#mock-crumb', 'Тема ' + free.topic.n + ' · Урок ' + free.lesson.id);
     }
 
     renderProgram(outline, s, free && free.lesson.id);

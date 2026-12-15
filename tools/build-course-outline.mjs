@@ -1,6 +1,6 @@
 // Выгружает облегчённую структуру курса «Наука о фитнесе» («Тело по фактам») из course.json
 // в telo-po-faktam/course-outline.json. В выгрузку попадают только структура и названия.
-// Тексты уроков (script, notes, plan, lead, editorial, hint) не переносятся. Единственное исключение:
+// Тексты уроков (script, notes, plan, lead, editorial, hint) не переносятся (из notes берётся только число минут освоения). Единственное исключение:
 // пример карточки источника из research темы 19 (поле sourceExample).
 //
 // Запуск: node tools/build-course-outline.mjs <путь к course.json> [путь для результата]
@@ -31,6 +31,24 @@ export function buildSourceExample(course) {
   }
 }
 
+
+// Время освоения урока, а не только видео: видео (верхняя граница длительности) + чтение конспекта
+// в учебном темпе (100 слов в минуту, с терминами и формулами) + по минуте на открытие каждого источника.
+// Сам текст конспекта в выгрузку не попадает, только итоговое число минут.
+export function studyMinutes(lesson) {
+  const video = /(\d+)(?:\s*[–-]\s*(\d+))?\s*мин/.exec(String(lesson.duration || ''))
+  const videoMin = video ? Number(video[2] || video[1]) : 0
+  const notes = String(lesson.notes || '')
+  const words = (notes.match(/[\p{L}\p{N}]+/gu) || []).length
+  const links = (notes.match(/\]\(https?:\/\//g) || []).length
+  return videoMin + Math.ceil(words / 100) + links
+}
+
+export function studyDuration(lesson) {
+  const minutes = studyMinutes(lesson)
+  return minutes ? `≈ ${minutes} мин: видео и конспект` : null
+}
+
 export function buildOutline(course) {
   const parts = (course.parts || []).map((part) => ({ n: part.n, title: part.title }))
   const tiers = (course.tiers || []).map((tier) => ({
@@ -52,7 +70,8 @@ export function buildOutline(course) {
       lessons: (topic.lessons || []).map((lesson) => ({
         id: lesson.id,
         title: lesson.title,
-        duration: lesson.duration || null,
+        duration: studyDuration(lesson),
+        study: studyMinutes(lesson),
         objective: lesson.objective || null,
         free: lesson.free === true,
       })),

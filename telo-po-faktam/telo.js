@@ -199,7 +199,6 @@
 
     renderProgram(outline, s, free && free.lesson.id);
     renderTariffs(outline, s);
-    renderSource(outline.sourceExample);
     setText('#faq-tiers', 'Глубиной. «Основы»: ' + topicsForTier(outline, 'osnovy') + ' тем, блок «Коротко» и список источников. «Полный»: ' + topicsForTier(outline, 'polny') + ' тем и блок «Как это работает». «Максимум»: все ' + s.topics + ' тем, три блока и обновления курса.');
     initSticky();
     [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) { a.setAttribute('href', botLink(a.getAttribute('data-bot'), BASE + 'free/')); });
@@ -284,7 +283,7 @@
         stub,
         group('Что внутри', inside),
         group('Материалы', tier.materials),
-        group('Доступ', ['Оформление и оплата в Telegram-боте', 'Разовая оплата', 'В своём темпе, вечный доступ'])
+        group('Доступ', ['Оплата в Telegram-боте, уроки на сайте', 'Разовая оплата', 'В своём темпе, вечный доступ'])
       ]));
     });
   }

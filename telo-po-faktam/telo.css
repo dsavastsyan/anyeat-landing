@@ -422,3 +422,8 @@ a.learn-lesson:hover { background: var(--paper); }
 /* ---------- Цена первых участников и будущая цена ---------- */
 .tariff__prices { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .tariff__old { font-size: 24px; font-weight: 500; line-height: 1; color: var(--ink-soft); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--terra); }
+
+/* Блок «Для кого»: две колонки в одной карточке, без примера источника */
+.audience { grid-template-columns: minmax(0, 1fr); }
+.fit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 56px); }
+@media (max-width: 800px) { .fit { grid-template-columns: minmax(0, 1fr); } }

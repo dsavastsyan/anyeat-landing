@@ -17,9 +17,9 @@
 
   // Состав тарифов по решениям Даши 14.12.2026. Число тем считается из структуры курса.
   var TIER_CARDS = [
-    { id: 'osnovy', title: 'Основы', price: 990, lead: 'Главные выводы по каждой теме', materials: ['Блок «Коротко» в каждой теме', 'Список источников'] },
-    { id: 'polny', title: 'Полный', price: 2490, lead: 'Выводы и объяснение, как всё устроено', recommended: true, prev: 'Основы', materials: ['Блок «Коротко»', 'Блок «Как это работает»'] },
-    { id: 'maksimum', title: 'Максимум', price: 4900, lead: 'Вся программа с разбором исследований', prev: 'Полный', materials: ['Блок «Коротко»', 'Блок «Как это работает»', 'Блок «Что говорят исследования»', 'Обновления курса'] }
+    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Главные выводы по каждой теме', materials: ['Блок «Коротко» в каждой теме', 'Список источников'] },
+    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Выводы и объяснение, как всё устроено', recommended: true, prev: 'Основы', materials: ['Блок «Коротко»', 'Блок «Как это работает»'] },
+    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа с разбором исследований', prev: 'Полный', materials: ['Блок «Коротко»', 'Блок «Как это работает»', 'Блок «Что говорят исследования»', 'Обновления курса'] }
   ];
 
   /* ---------- Вспомогательное ---------- */
@@ -273,8 +273,11 @@
         h('h3', { class: 'tariff__title', text: tier.title }),
         h('p', { class: 'tariff__lead', text: tier.lead }),
         h('div', { class: 'tariff__price-box' }, [
-          h('span', { class: 'tariff__price-label', text: 'Цена первых участников' }),
-          h('span', { class: 'tariff__price', text: rub(tier.price) }),
+          h('span', { class: 'tariff__price-label', text: 'Цена первых 1000 участников' }),
+          h('span', { class: 'tariff__prices' }, [
+            h('s', { class: 'tariff__old', 'aria-label': 'Будет стоить ' + rub(tier.later), title: 'Будет стоить после первых 1000 участников', text: rub(tier.later) }),
+            h('span', { class: 'tariff__price', text: rub(tier.price) })
+          ]),
           h('span', { class: 'tariff__price-note', text: 'разовая оплата' })
         ]),
         buy,

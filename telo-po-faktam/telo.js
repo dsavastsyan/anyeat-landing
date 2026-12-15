@@ -8,7 +8,7 @@
   // Доступ, бесплатный урок и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026).
   // TODO: подставить ссылку на бота (например 'https://t.me/имя_бота'), когда бот будет создан в BotFather.
   // Пока ссылки пусты: кнопка бесплатного урока ведёт на страницу урока, кнопки тарифов показывают пояснение.
-  var BOT_URL = '';
+  var BOT_URL = 'https://t.me/telopofactam_bot';
   function botLink(param, fallback) { return BOT_URL ? BOT_URL + '?start=' + encodeURIComponent(param) : fallback; }
   var STORAGE_KEY = 'telo_course_progress_v1';
   var COVERS = [];

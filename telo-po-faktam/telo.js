@@ -235,10 +235,11 @@
     return node;
   }
 
-  /* Конспект из ответа API: абзацы из сегментов, только textContent. */
-  function notesFrom(paragraphs) {
+  /* Конспект из ответа API: PDF, если он есть, иначе абзацы из сегментов, только textContent. */
+  function notesFrom(paragraphs, pdf) {
     var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' })];
-    if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
+    if (pdf) children.push(h('a', { class: 'btn btn--ink', href: API_URL + pdf, target: '_blank', rel: 'noopener', text: 'Открыть конспект (PDF)' }));
+    else if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
     (paragraphs || []).forEach(function (segments) {
       var p = h('p', { class: 'notes__p' });
       segments.forEach(function (seg) { p.appendChild(segmentNode(seg)); });
@@ -248,6 +249,10 @@
   }
 
   function videoBlock(url) {
+    /* Свой файл курса: относительная подписанная ссылка API. */
+    if (url && url.indexOf('/api/course/media/') === 0) {
+      return h('video', { class: 'video', controls: 'controls', playsinline: 'playsinline', preload: 'metadata', controlslist: 'nodownload', src: API_URL + url });
+    }
     if (url && /^https?:\/\//.test(url)) {
       return h('a', { class: 'btn btn--ink', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Смотреть видео' });
     }
@@ -426,7 +431,7 @@
       opts.content ? videoBlock(opts.content.video_url) : player(),
       lesson.objective ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.action || null,
-      opts.content ? notesFrom(opts.content.notes) : notes()
+      opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes()
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),

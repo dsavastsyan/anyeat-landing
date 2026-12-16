@@ -36,6 +36,7 @@ export function buildSourceExample(course) {
 // в учебном темпе (100 слов в минуту, с терминами и формулами) + по минуте на открытие каждого источника.
 // Сам текст конспекта в выгрузку не попадает, только итоговое число минут.
 export function studyMinutes(lesson) {
+  if (!String(lesson.notes || '').trim()) return 0   // урок ещё не написан: время не показываем
   const video = /(\d+)(?:\s*[–-]\s*(\d+))?\s*мин/.exec(String(lesson.duration || ''))
   const videoMin = video ? Number(video[2] || video[1]) : 0
   const notes = String(lesson.notes || '')
@@ -74,6 +75,7 @@ export function buildOutline(course) {
         study: studyMinutes(lesson),
         objective: lesson.objective || null,
         free: lesson.free === true,
+        ready: Boolean(String(lesson.notes || '').trim()),   // false: урок в плане, текста ещё нет
       })),
     }
   })

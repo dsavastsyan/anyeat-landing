@@ -139,6 +139,15 @@
   function topicsWord(n) { return n + ' ' + plural(n, 'тема', 'темы', 'тем'); }
   function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
 
+  /* Уроки без текста (в плане) убираем из topic.lessons, чтобы счётчики, время и ссылки считали только готовые; сами названия остаются в topic.planned. */
+  function splitPlanned(outline) {
+    outline.topics.forEach(function (topic) {
+      topic.planned = topic.lessons.filter(function (lesson) { return lesson.ready === false; });
+      topic.lessons = topic.lessons.filter(function (lesson) { return lesson.ready !== false; });
+    });
+    return outline;
+  }
+
   function allLessons(outline) {
     var list = [];
     outline.topics.forEach(function (topic) {
@@ -282,21 +291,28 @@
 
   function topicTile(topic, freeId) {
     var n = topic.lessons.length;
+    var planned = topic.planned || [];
     var d = sumDurations(topic.lessons);
     var meta = h('div', { class: 'topic__meta' }, n > 0
-      ? [h('span', { text: lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(d.mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]
+      ? [h('span', { text: lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(d.mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })].concat(planned.length ? [h('span', { class: 'tag tag--soon', text: 'ещё ' + planned.length + ' скоро' })] : [])
       : [h('span', { class: 'tag tag--soon', text: 'скоро' }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
     var body = [cover(topic), h('div', { class: 'topic__body' }, [h('h4', { class: 'topic__title', text: topic.title }), meta])];
-    if (n === 0) return h('li', { class: 'topic' }, body);
+    if (n === 0 && planned.length === 0) return h('li', { class: 'topic' }, body);
     body[1].appendChild(h('div', { class: 'topic__more' }, [h('span', { text: 'Уроки темы' }), icon('chev', 'chev')]));
-    var list = h('ul', { class: 'topic__lessons' }, topic.lessons.map(function (lesson) {
+    var items = topic.lessons.map(function (lesson) {
       return h('li', { class: 'topic__lesson' }, [
         h('span', { class: 'topic__lesson-id', text: lesson.id }),
         h('span', { text: lesson.title }),
         lesson.id === freeId ? h('a', { class: 'tag topic__free', href: BASE + 'free/', text: 'бесплатно' }) : null
       ]);
+    }).concat(planned.map(function (lesson) {
+      return h('li', { class: 'topic__lesson' }, [
+        h('span', { class: 'topic__lesson-id', text: lesson.id }),
+        h('span', { text: lesson.title }),
+        h('span', { class: 'tag tag--soon topic__free', text: 'скоро' })
+      ]);
     }));
-    return h('li', { class: 'topic' }, [h('details', {}, [h('summary', { class: 'tile-topic__summary' }, body), list])]);
+    return h('li', { class: 'topic' }, [h('details', {}, [h('summary', { class: 'tile-topic__summary' }, body), h('ul', { class: 'topic__lessons' }, items)])]);
   }
 
   function renderProgram(outline, s, freeId) {
@@ -306,7 +322,7 @@
       var topics = outline.topics.filter(function (topic) { return topic.part === part.n; });
       var lessons = [];
       topics.forEach(function (topic) { lessons = lessons.concat(topic.lessons); });
-      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) : ' · уроки скоро');
+      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) + ' готово' : ' · уроки скоро');
       root.appendChild(h('details', { class: 'part', open: index === 0 }, [
         h('summary', { class: 'part__summary' }, [
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
@@ -315,7 +331,8 @@
         h('ul', { class: 'topics' }, topics.map(function (topic) { return topicTile(topic, freeId); }))
       ]));
     });
-    setText('#program-total', 'Всего ' + lessonsWord(s.lessons) + '.');
+    var plannedTotal = outline.topics.reduce(function (sum, topic) { return sum + (topic.planned ? topic.planned.length : 0); }, 0);
+    setText('#program-total', 'Готово ' + lessonsWord(s.lessons) + (plannedTotal ? ', ещё ' + plannedTotal + ' ' + plural(plannedTotal, 'урок', 'урока', 'уроков') + ' в подготовке.' : '.'));
   }
 
   function renderTariffs(outline, s) {
@@ -668,6 +685,7 @@
       .then(function () { return fetch(BASE + 'course-outline.json', { cache: 'no-cache' }); })
       .then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
       .then(function (outline) {
+        outline = splitPlanned(outline);
         if (page === 'home') renderHome(outline);
         else if (page === 'free') renderFree(outline, app);
         else if (page === 'learn') renderLearn(outline, app);

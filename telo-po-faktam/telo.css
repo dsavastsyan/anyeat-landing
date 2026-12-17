@@ -444,6 +444,31 @@ a.learn-lesson:hover { background: var(--paper); }
 .fold__summary .chev { width: 24px; height: 24px; flex: none; transition: transform .2s; }
 .fold[open] .fold__summary .chev { transform: rotate(180deg); }
 .fold__title { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.tier-badge { justify-self: start; white-space: nowrap; }
+button.side__item, button.learn-lesson, button.topic__lesson { width: 100%; border: 0; background: none; font: inherit; text-align: left; color: var(--ink-soft); cursor: pointer; }
+button.lock-line { padding: 0; min-height: 44px; border: 0; background: none; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+button.topic__lesson { padding: 0; color: inherit; line-height: inherit; }
+button.side__item:hover, button.learn-lesson:hover { background: var(--paper); }
+button.topic__lesson:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+.offer { width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: clamp(22px, 3vw, 34px); border: 4px solid #fff; border-radius: 28px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
+.offer::backdrop { background: rgba(15, 26, 29, 0.72); }
+.offer__close { position: absolute; top: 12px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--ink); font-size: 30px; line-height: 1; cursor: pointer; }
+.offer__title { max-width: calc(100% - 44px); font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.offer__text { margin-top: 8px; font-size: 17px; color: var(--ink-soft); }
+.offer__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+.offer__card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; padding: 20px; background: var(--paper-light); border: 2px solid var(--line); border-radius: 22px; }
+.offer__card--rec { border-color: var(--terra); background: #fff; }
+.offer__name { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.offer__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.offer__price strong { font-size: 34px; font-weight: 600; line-height: 1.05; }
+.offer__price s, .offer__price span { font-size: 16px; color: var(--ink-soft); }
+.offer__card .btn { justify-content: center; padding-inline: 16px; text-align: center; }
+.offer__items { display: grid; gap: 8px; align-content: start; font-size: 15px; line-height: 1.4; }
+.offer__items li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
+.offer__items svg { width: 18px; height: 18px; }
+.fold__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.fold__title .tier-badge { letter-spacing: 0; line-height: 1.3; }
+.notes__file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
 .fold__table { width: 100%; border-collapse: collapse; background: var(--white); font-size: 17px; line-height: 1.5; text-align: left; }
 .fold__table th, .fold__table td { padding: 14px clamp(16px, 2vw, 24px); border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
 .fold__table thead th { background: var(--paper); color: var(--terra); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }

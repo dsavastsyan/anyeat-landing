@@ -22,9 +22,9 @@
 
   // Состав тарифов по решениям Даши 14.12.2026. Число тем считается из структуры курса.
   var TIER_CARDS = [
-    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Базовые темы о теле и тренировках', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Видео добавляются по мере готовности'] },
-    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Базовые темы и разбор механизмов', recommended: true, prev: 'Основы', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности'] },
-    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа, включая здоровье', prev: 'Полный', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности', 'Обновления курса без доплат'] }
+    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Базовые темы о теле и тренировках', materials: ['Краткий конспект к урокам', 'Ссылки на исследования', 'Видео добавляются по мере готовности'] },
+    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Базовые темы и разбор механизмов', recommended: true, prev: 'Основы', materials: ['Краткий и подробный конспекты', 'Практические выводы и словарь терминов', 'Ссылки на исследования', 'Уроки добавляются по мере готовности'] },
+    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа, включая здоровье', prev: 'Полный', materials: ['Краткий и подробный конспекты', 'Практические выводы и словарь терминов', 'Ссылки на исследования', 'Уроки добавляются по мере готовности', 'Обновления курса без доплат'] }
   ];
 
   /* ---------- Вспомогательное ---------- */
@@ -254,10 +254,22 @@
     return node;
   }
 
-  /* Конспект из ответа API: PDF, если он есть, иначе абзацы из сегментов, только textContent. */
-  function notesFrom(paragraphs, pdf) {
-    var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' })];
-    if (pdf) children.push(h('a', { class: 'btn btn--ink', href: API_URL + pdf, target: '_blank', rel: 'noopener', text: 'Открыть конспект (PDF)' }));
+  /* Конспекты из ответа API. Сервер отдаёт только то, что входит в тариф: краткий PDF всем,
+     подробный (PDF или абзацы из сегментов, только textContent) с тарифа «Полный». */
+  function notesFrom(content, badges) {
+    var paragraphs = content.notes;
+    function file(url, text, cls, badge) {
+      if (!url) return null;
+      var link = h('a', { class: 'btn ' + cls, href: API_URL + url, target: '_blank', rel: 'noopener', text: text });
+      return badges ? h('div', { class: 'notes__file' }, [link, tierBadge(badge)]) : link;
+    }
+    var links = [
+      file(content.short_pdf_url, 'Краткий конспект (PDF)', 'btn--ink', BADGE_ALL),
+      file(content.pdf_url, 'Подробный конспект (PDF)', content.short_pdf_url ? 'btn--line' : 'btn--ink', BADGE_FULL)
+    ].filter(Boolean);
+    var both = links.length > 1;
+    var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: both ? 'Конспекты урока' : 'Конспект урока' })];
+    if (links.length) children.push(h('div', { class: 'cta__actions' }, links));
     else if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
     (paragraphs || []).forEach(function (segments) {
       var p = h('p', { class: 'notes__p' });
@@ -278,11 +290,61 @@
     return player();
   }
 
+  /* В пробном уроке открыто всё, поэтому каждый материал подписан тарифами, в которые он входит. */
+  var BADGE_ALL = 'Все тарифы';
+  var BADGE_FULL = 'Полный и Максимум';
+
+  function tierBadge(text) {
+    return h('span', { class: 'tag tag--line tier-badge', text: text });
+  }
+
+  /* Окно тарифов: после досмотра пробного урока и по клику на закрытый урок. Оплата только в боте,
+     кнопка ведёт туда. need: тариф закрытого урока; купившим показывается доплата. */
+  function openTariffs(outline, need, title) {
+    var owned = TIER_CARDS.filter(function (tier) { return tier.id === TIER; })[0];
+    var offers = TIER_CARDS.filter(function (tier) {
+      return (!need || TIER_RANK[tier.id] >= TIER_RANK[need]) && (!owned || TIER_RANK[tier.id] > TIER_RANK[owned.id]);
+    });
+    if (!offers.length || document.querySelector('.offer')) return;
+    var close = h('button', { type: 'button', class: 'offer__close', 'aria-label': 'Закрыть', text: '×' });
+    var dialog = h('dialog', { class: 'offer', tabindex: '-1', 'aria-labelledby': 'offer-title' }, [
+      close,
+      h('h2', { class: 'offer__title', id: 'offer-title', text: title }),
+      h('p', { class: 'offer__text', text: 'Разовая оплата в Telegram-боте курса, вечный доступ.' }),
+      h('ul', { class: 'offer__list' }, offers.map(function (tier) {
+        var topics = topicsForTier(outline, tier.id);
+        return h('li', { class: 'offer__card' + (tier.recommended ? ' offer__card--rec' : '') }, [
+          h('h3', { class: 'offer__name', text: tier.title }),
+          h('p', { class: 'offer__price' }, owned
+            ? [h('strong', { text: rub(tier.price - owned.price) }), h('span', { text: 'доплата с «' + owned.title + '»' })]
+            : [h('strong', { text: rub(tier.price) }), h('s', { 'aria-label': 'Будет стоить ' + rub(tier.later), text: rub(tier.later) })]),
+          h('ul', { class: 'offer__items' }, [topics + ' ' + plural(topics, 'тема', 'темы', 'тем')].concat(tier.materials).map(function (item) {
+            return h('li', {}, [icon('check'), item]);
+          })),
+          h('a', { class: 'btn btn--wide ' + (tier.recommended ? 'btn--terra' : 'btn--ink'), href: botLink(tier.id, BASE + '#tariffs'), text: 'Оформить «' + tier.title + '» в Telegram' })
+        ]);
+      }))
+    ]);
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    dialog.focus(); // без рамки фокуса на крестике при открытии
+  }
+
+  /* Закрытый урок: кнопка вместо неактивной строки, открывает окно тарифов. */
+  function lockedLesson(outline, tier, cls, children) {
+    var button = h('button', { type: 'button', class: cls + ' is-locked' }, children);
+    button.addEventListener('click', function () { openTariffs(outline, tier, 'Урок открывается с тарифом «' + TIER_LABEL[tier] + '»'); });
+    return button;
+  }
+
   /* Разворачиваемый блок урока с таблицей в стиле конспекта: практические выводы и словарь терминов. */
-  function foldTable(title, data) {
+  function foldTable(title, data, badge) {
     if (!data || !data.rows || !data.rows.length) return null;
     return h('details', { class: 'fold' }, [
-      h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title', text: title }), icon('chev', 'chev')]),
+      h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title' }, [title, badge ? tierBadge(badge) : null]), icon('chev', 'chev')]),
       h('table', { class: 'fold__table' }, [
         h('thead', {}, [h('tr', {}, data.columns.map(function (name) { return h('th', { scope: 'col', text: name }); }))]),
         h('tbody', {}, data.rows.map(function (row) {
@@ -338,7 +400,7 @@
     }
   }
 
-  function topicTile(topic, freeId) {
+  function topicTile(outline, topic, freeId) {
     var n = topic.lessons.length;
     var planned = topic.planned || [];
     var d = sumDurations(topic.lessons);
@@ -349,11 +411,9 @@
     if (n === 0 && planned.length === 0) return h('li', { class: 'topic' }, body);
     body[1].appendChild(h('div', { class: 'topic__more' }, [h('span', { text: 'Уроки темы' }), icon('chev', 'chev')]));
     var items = topic.lessons.map(function (lesson) {
-      return h('li', { class: 'topic__lesson' }, [
-        h('span', { class: 'topic__lesson-id', text: lesson.id }),
-        h('span', { text: lesson.title }),
-        lesson.id === freeId ? h('a', { class: 'tag topic__free', href: BASE + 'free/', text: 'бесплатно' }) : null
-      ]);
+      var row = [h('span', { class: 'topic__lesson-id', text: lesson.id }), h('span', { text: lesson.title })];
+      if (lesson.id !== freeId) return h('li', {}, [lockedLesson(outline, topic.tier, 'topic__lesson', row)]);
+      return h('li', { class: 'topic__lesson' }, row.concat([h('a', { class: 'tag topic__free', href: BASE + 'free/', text: 'бесплатно' })]));
     }).concat(planned.map(function (lesson) {
       return h('li', { class: 'topic__lesson' }, [
         h('span', { class: 'topic__lesson-id', text: lesson.id }),
@@ -377,7 +437,7 @@
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
           icon('chev', 'chev')
         ]),
-        h('ul', { class: 'topics' }, topics.map(function (topic) { return topicTile(topic, freeId); }))
+        h('ul', { class: 'topics' }, topics.map(function (topic) { return topicTile(outline, topic, freeId); }))
       ]));
     });
     var plannedTotal = outline.topics.reduce(function (sum, topic) { return sum + (topic.planned ? topic.planned.length : 0); }, 0);
@@ -475,17 +535,17 @@
       opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
       lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
-      opts.content ? foldTable('Практические выводы', opts.content.takeaways) : null,
-      opts.content ? foldTable('Словарь терминов', opts.content.glossary) : null,
+      opts.content ? foldTable('Практические выводы', opts.content.takeaways, opts.badges && BADGE_FULL) : null,
+      opts.content ? foldTable('Словарь терминов', opts.content.glossary, opts.badges && BADGE_FULL) : null,
       opts.action || null,
-      opts.telegram ? null : (opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes())
+      opts.telegram ? null : (opts.content ? notesFrom(opts.content, opts.badges) : notes())
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
       h('ul', { class: 'side__list' }, opts.items.map(function (item) {
         var title = h('span', { text: item.lesson.id + ' ' + item.lesson.title });
         if (item.state === 'locked') {
-          return h('li', {}, [h('span', { class: 'side__item is-locked', 'aria-disabled': 'true' }, [icon('lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null])]);
+          return h('li', {}, [lockedLesson(opts.outline, topic.tier, 'side__item', [icon('lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null])]);
         }
         return h('li', {}, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
           icon(item.state === 'done' ? 'check' : 'play'), title,
@@ -518,14 +578,18 @@
         ])
       ]);
       lessonScreen(app, {
+        outline: outline,
         lesson: lesson,
         crumb: backLink(BASE, 'К описанию курса'),
         items: items,
         telegram: !content,
         content: content,
+        badges: true,
         action: content ? null : h('p', { class: 'free-note', text: expired ? 'Ссылка устарела. Нажмите «Бесплатный урок» в боте ещё раз.' : 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
         footer: cta
       });
+      var video = app.querySelector('video.video');
+      if (video) video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?'); });
     }
 
     authenticate().then(function (auth) {
@@ -612,13 +676,13 @@
           ? [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(sumDurations(topic.lessons).mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]
           : [h('span', { class: 'tag tag--soon', text: 'скоро' }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
         var head = h('div', { class: 'topic__body' }, [h('h3', { class: 'topic__title', text: topic.title }), meta]);
-        if (!included) head.appendChild(h('p', { class: 'lock-line' }, [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
+        if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
         var children = [cover(topic), head];
         if (n > 0) {
           children.push(h('ul', { class: 'learn-lessons' }, topic.lessons.map(function (lesson) {
             var isDone = done.indexOf(lesson.id) !== -1;
             if (!included) {
-              return h('li', {}, [h('span', { class: 'learn-lesson is-locked', 'aria-disabled': 'true' }, [icon('lock'), h('span', { text: lesson.id + ' ' + lesson.title }), h('span', { class: 'learn-lesson__hint', text: 'с тарифом «' + TIER_LABEL[topic.tier] + '»' })])]);
+              return h('li', {}, [lockedLesson(outline, topic.tier, 'learn-lesson', [icon('lock'), h('span', { text: lesson.id + ' ' + lesson.title }), h('span', { class: 'learn-lesson__hint', text: 'с тарифом «' + TIER_LABEL[topic.tier] + '»' })])]);
             }
             return h('li', {}, [h('a', { class: 'learn-lesson', href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
               icon(isDone ? 'check' : 'play'),
@@ -692,12 +756,16 @@
 
     if (!included) {
       app.appendChild(h('div', { class: 'page-top' }, [crumb]));
+      var offer = h('button', { type: 'button', class: 'btn btn--ink', text: 'Посмотреть тарифы' });
+      var showOffer = function () { openTariffs(outline, found.topic.tier, 'Урок открывается с тарифом «' + TIER_LABEL[found.topic.tier] + '»'); };
+      offer.addEventListener('click', showOffer);
       app.appendChild(h('div', { class: 'locked sticker', style: 'margin-top:20px' }, [
         icon('lock'),
         h('h1', { class: 'lesson__title', text: lesson.title }),
         h('p', { text: 'Этот урок откроется с тарифом «' + TIER_LABEL[found.topic.tier] + '».' }),
-        h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Посмотреть тарифы' })
+        offer
       ]));
+      showOffer();
       app.appendChild(pager);
       return;
     }
@@ -726,7 +794,7 @@
     var items = found.topic.lessons.map(function (item) {
       return { lesson: item, state: item.id === lesson.id ? 'current' : (done.indexOf(item.id) !== -1 ? 'done' : 'open'), href: BASE + 'lesson/?id=' + encodeURIComponent(item.id) };
     });
-    lessonScreen(app, { lesson: lesson, crumb: crumb, items: items, content: content, action: button, footer: pager });
+    lessonScreen(app, { outline: outline, lesson: lesson, crumb: crumb, items: items, content: content, action: button, footer: pager });
   }
 
   /* ---------- Запуск ---------- */

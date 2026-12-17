@@ -436,3 +436,26 @@ a.learn-lesson:hover { background: var(--paper); }
 .notes--text { gap: 16px; border-style: solid; border-width: 2px; }
 .notes__p { font-size: 18px; line-height: 1.6; max-width: 70ch; }
 .notes__p a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Разворачиваемые блоки урока: практические выводы, словарь терминов */
+.fold { background: var(--paper-light); border: 2px solid var(--line); border-radius: 26px; overflow: hidden; }
+.fold__summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 2.4vw, 26px) clamp(22px, 3vw, 34px); list-style: none; cursor: pointer; }
+.fold__summary::-webkit-details-marker { display: none; }
+.fold__summary .chev { width: 24px; height: 24px; flex: none; transition: transform .2s; }
+.fold[open] .fold__summary .chev { transform: rotate(180deg); }
+.fold__title { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.fold__table { width: 100%; border-collapse: collapse; background: var(--white); font-size: 17px; line-height: 1.5; text-align: left; }
+.fold__table th, .fold__table td { padding: 14px clamp(16px, 2vw, 24px); border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.fold__table thead th { background: #e9efe9; color: #34473f; font-weight: 700; }
+.fold__table tbody th { width: 43%; font-weight: 700; }
+.fold__table tbody td { font-weight: 400; }
+.fold__table tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 640px) {
+  .fold__title { font-size: 22px; }
+  .fold__table, .fold__table tbody, .fold__table tr, .fold__table tbody th, .fold__table td { display: block; width: auto; }
+  .fold__table thead { display: none; }
+  .fold__table tr { padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  .fold__table tbody th, .fold__table td { padding: 0; border: 0; }
+  .fold__table td { margin-top: 4px; color: var(--ink-soft); }
+  .fold__table tbody tr:last-child { border-bottom: 0; }
+}

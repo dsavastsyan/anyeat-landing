@@ -8,6 +8,8 @@
   // API бота курса: проверяет вход и тариф и отдаёт конспекты. Платные тексты в статический сайт не попадают.
   var API_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://pd.restaurantsecret.ru';
   var SESSION_KEY = 'telo_course_session_v1';
+  // Тариф, увиденный при последнем входе: по нему шапка решает, показывать ли «Мои уроки».
+  var TIER_KEY = 'telo_course_tier_v1';
   // Доступ, бесплатный урок и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026).
   // TODO: подставить ссылку на бота (например 'https://t.me/имя_бота'), когда бот будет создан в BotFather.
   // Пока ссылки пусты: кнопка бесплатного урока ведёт на страницу урока, кнопки тарифов показывают пояснение.
@@ -75,6 +77,11 @@
     try { if (value) window.localStorage.setItem(SESSION_KEY, value); else window.localStorage.removeItem(SESSION_KEY); } catch (e) { /* хранилище недоступно */ }
   }
 
+  function rememberTier(tier) {
+    try { if (tier) window.localStorage.setItem(TIER_KEY, tier); else window.localStorage.removeItem(TIER_KEY); } catch (e) { /* хранилище недоступно */ }
+  }
+  function knownTier() { try { return window.localStorage.getItem(TIER_KEY) || ''; } catch (e) { return ''; } }
+
   /* Запрос к API бота: {status, body}. Сетевая ошибка отклоняет промис. */
   function api(path, options) {
     options = options || {};
@@ -95,14 +102,14 @@
     if (token) {
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* не страшно */ }
       return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
-        if (r.status === 200 && r.body.session) { setSession(r.body.session); return { tier: r.body.tier }; }
+        if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); return { tier: r.body.tier }; }
         return { error: 'link' };
       });
     }
     if (!getSession()) return Promise.resolve(null);
     return api('/api/course/me').then(function (r) {
-      if (r.status === 200) return { tier: r.body.tier };
-      if (r.status === 401) setSession('');
+      if (r.status === 200) { rememberTier(r.body.tier); return { tier: r.body.tier }; }
+      if (r.status === 401) { setSession(''); rememberTier(''); }
       return null;
     });
   }
@@ -271,7 +278,21 @@
     return player();
   }
 
-  /* Бесплатный урок выдаётся только в Telegram-боте: на сайте вместо плеера ссылка на бота. */
+  /* Разворачиваемый блок урока с таблицей в стиле конспекта: практические выводы и словарь терминов. */
+  function foldTable(title, data) {
+    if (!data || !data.rows || !data.rows.length) return null;
+    return h('details', { class: 'fold' }, [
+      h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title', text: title }), icon('chev', 'chev')]),
+      h('table', { class: 'fold__table' }, [
+        h('thead', {}, [h('tr', {}, data.columns.map(function (name) { return h('th', { scope: 'col', text: name }); }))]),
+        h('tbody', {}, data.rows.map(function (row) {
+          return h('tr', {}, [h('th', { scope: 'row', text: row[0] }), h('td', { text: row[1] })]);
+        }))
+      ])
+    ]);
+  }
+
+  /* Бесплатный урок открывается по личной ссылке из Telegram-бота: без неё вместо плеера ссылка на бота. */
   function telegramBlock() {
     return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Получить доступ к бесплатному уроку в Telegram' }, [
       h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
@@ -454,6 +475,8 @@
       opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
       lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
+      opts.content ? foldTable('Практические выводы', opts.content.takeaways) : null,
+      opts.content ? foldTable('Словарь терминов', opts.content.glossary) : null,
       opts.action || null,
       opts.telegram ? null : (opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes())
     ]);
@@ -484,21 +507,34 @@
     var items = found.topic.lessons.map(function (item) {
       return { lesson: item, state: item.id === lesson.id ? 'current' : 'locked', href: BASE + 'free/', hint: 'в курсе' };
     });
-    var cta = h('section', { class: 'cta', 'aria-labelledby': 'cta-title' }, [
-      h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по необходимому уровню: от понимания базовых принципов работы тела до экспертного владения физиологией тренировок.' })]),
-      h('div', { class: 'cta__actions' }, [
-        h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
-        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })
-      ])
-    ]);
-    lessonScreen(app, {
-      lesson: lesson,
-      crumb: backLink(BASE, 'К описанию курса'),
-      items: items,
-      telegram: true,
-      action: h('p', { class: 'free-note', text: 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
-      footer: cta
-    });
+
+    // content есть только у того, кто пришёл по ссылке из бота; остальным показываем кнопку в Telegram.
+    function show(content, expired) {
+      var cta = h('section', { class: 'cta', 'aria-labelledby': 'cta-title' }, [
+        h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по необходимому уровню: от понимания базовых принципов работы тела до экспертного владения физиологией тренировок.' })]),
+        h('div', { class: 'cta__actions' }, [
+          h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
+          content ? null : h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })
+        ])
+      ]);
+      lessonScreen(app, {
+        lesson: lesson,
+        crumb: backLink(BASE, 'К описанию курса'),
+        items: items,
+        telegram: !content,
+        content: content,
+        action: content ? null : h('p', { class: 'free-note', text: expired ? 'Ссылка устарела. Нажмите «Бесплатный урок» в боте ещё раз.' : 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
+        footer: cta
+      });
+    }
+
+    authenticate().then(function (auth) {
+      if (!getSession()) return show(null, Boolean(auth && auth.error));
+      return api('/api/course/lesson/' + encodeURIComponent(lesson.id)).then(function (r) {
+        var open = r.status === 200 && !r.body.telegram_only;
+        show(open ? r.body : null, false);
+      });
+    }).catch(function () { show(null, false); });
   }
 
   /* ---------- Кабинет ---------- */
@@ -697,7 +733,7 @@
 
   function start() {
     var page = document.body.getAttribute('data-page');
-    if (getSession() && page !== 'learn') {
+    if (getSession() && knownTier() && page !== 'learn') {
       var headBtn = document.querySelector('.ae-top .btn');
       if (headBtn) { headBtn.removeAttribute('data-bot'); headBtn.textContent = 'Мои уроки'; headBtn.setAttribute('href', BASE + 'learn/'); }
     }

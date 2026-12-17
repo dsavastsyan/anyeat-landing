@@ -405,8 +405,8 @@
     var planned = topic.planned || [];
     var d = sumDurations(topic.lessons);
     var meta = h('div', { class: 'topic__meta' }, n > 0
-      ? [h('span', { text: lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(d.mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })].concat(planned.length ? [h('span', { class: 'tag tag--soon', text: 'ещё ' + planned.length + ' скоро' })] : [])
-      : [h('span', { class: 'tag tag--soon', text: 'скоро' }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
+      ? [h('span', { text: lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(d.mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]
+      : [h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
     var body = [cover(topic), h('div', { class: 'topic__body' }, [h('h4', { class: 'topic__title', text: topic.title }), meta])];
     if (n === 0 && planned.length === 0) return h('li', { class: 'topic' }, body);
     body[1].appendChild(h('div', { class: 'topic__more' }, [h('span', { text: 'Уроки темы' }), icon('chev', 'chev')]));
@@ -417,8 +417,7 @@
     }).concat(planned.map(function (lesson) {
       return h('li', { class: 'topic__lesson' }, [
         h('span', { class: 'topic__lesson-id', text: lesson.id }),
-        h('span', { text: lesson.title }),
-        h('span', { class: 'tag tag--soon topic__free', text: 'скоро' })
+        h('span', { text: lesson.title })
       ]);
     }));
     return h('li', { class: 'topic' }, [h('details', {}, [h('summary', { class: 'tile-topic__summary' }, body), h('ul', { class: 'topic__lessons' }, items)])]);
@@ -431,7 +430,7 @@
       var topics = outline.topics.filter(function (topic) { return topic.part === part.n; });
       var lessons = [];
       topics.forEach(function (topic) { lessons = lessons.concat(topic.lessons); });
-      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) + ' готово' : ' · уроки скоро');
+      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) + ' готово' : '');
       root.appendChild(h('details', { class: 'part', open: index === 0 }, [
         h('summary', { class: 'part__summary' }, [
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
@@ -674,7 +673,7 @@
         var doneInTopic = topic.lessons.filter(function (lesson) { return done.indexOf(lesson.id) !== -1; }).length;
         var meta = h('div', { class: 'topic__meta' }, n > 0
           ? [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(sumDurations(topic.lessons).mid) }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]
-          : [h('span', { class: 'tag tag--soon', text: 'скоро' }), h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
+          : [h('span', { class: 'tag tag--line', text: TIER_LABEL[topic.tier] })]);
         var head = h('div', { class: 'topic__body' }, [h('h3', { class: 'topic__title', text: topic.title }), meta]);
         if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
         var children = [cover(topic), head];

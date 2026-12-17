@@ -20,9 +20,9 @@
 
   // Состав тарифов по решениям Даши 14.12.2026. Число тем считается из структуры курса.
   var TIER_CARDS = [
-    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Главные выводы по каждой теме', materials: ['Блок «Коротко» в каждой теме', 'Список источников'] },
-    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Выводы и объяснение, как всё устроено', recommended: true, prev: 'Основы', materials: ['Блок «Коротко»', 'Блок «Как это работает»'] },
-    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа с разбором исследований', prev: 'Полный', materials: ['Блок «Коротко»', 'Блок «Как это работает»', 'Блок «Что говорят исследования»', 'Обновления курса с новыми видео без доплат'] }
+    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Базовые темы о теле и тренировках', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Видео добавляются по мере готовности'] },
+    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Базовые темы и разбор механизмов', recommended: true, prev: 'Основы', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности'] },
+    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа, включая здоровье', prev: 'Полный', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности', 'Обновления курса без доплат'] }
   ];
 
   /* ---------- Вспомогательное ---------- */
@@ -275,23 +275,37 @@
     var s = stats(outline);
     setText('[data-stat="topics"]', String(s.topics));
     setText('[data-stat="lessons"]', String(s.lessons));
-    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с видео и конспектом');
+    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с конспектом');
 
     var free = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (free) {
       setText('#free-title', free.lesson.title);
       setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title + (free.lesson.duration ? ' · ' + free.lesson.duration : ''));
+      showFreeVideo(free.lesson.id);
     }
 
     renderProgram(outline, s, free && free.lesson.id);
     renderTariffs(outline, s);
-    setText('#faq-tiers', 'Глубиной. «Основы»: ' + topicsForTier(outline, 'osnovy') + ' тем, блок «Коротко» и список источников. «Полный»: ' + topicsForTier(outline, 'polny') + ' тем и блок «Как это работает». «Максимум»: все ' + s.topics + ' тем, три блока и обновления курса.');
+    setText('#faq-tiers', 'Числом тем. «Основы»: ' + topicsForTier(outline, 'osnovy') + ', «Полный»: ' + topicsForTier(outline, 'polny') + ', «Максимум»: все ' + s.topics + ' и обновления курса.');
     initSticky();
     [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) { a.setAttribute('href', botLink(a.getAttribute('data-bot'), BASE + 'free/')); });
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView();
     }
+  }
+
+  /* Видео пробного урока прямо на главной; без ответа сервера остаётся заглушка. */
+  function showFreeVideo(id) {
+    var stub = document.querySelector('.free .player');
+    if (!stub) return;
+    api('/api/course/lesson/' + encodeURIComponent(id)).then(function (r) {
+      var url = r.status === 200 && r.body.video_url;
+      if (!url || url.indexOf('/api/course/media/') !== 0) return;
+      stub.parentNode.removeAttribute('aria-hidden');
+      /* #t=1: первый кадр (название урока) виден до нажатия, в том числе на iPhone */
+      stub.parentNode.replaceChild(videoBlock(url + '#t=1'), stub);
+    }).catch(function () { /* сервер недоступен */ });
   }
 
   function topicTile(topic, freeId) {
@@ -429,7 +443,8 @@
         lesson.duration ? h('p', { class: 'lesson__meta', text: lesson.duration }) : null
       ]),
       opts.content ? videoBlock(opts.content.video_url) : player(),
-      lesson.objective ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
+      /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
+      lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.action || null,
       opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes()
     ]);

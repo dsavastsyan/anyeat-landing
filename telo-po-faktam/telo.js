@@ -259,6 +259,14 @@
     return player();
   }
 
+  /* Бесплатный урок выдаётся только в Telegram-боте: на сайте вместо плеера ссылка на бота. */
+  function telegramBlock() {
+    return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Смотреть бесплатный урок в Telegram' }, [
+      h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
+      h('span', { class: 'player__label', text: 'Смотреть в Telegram' })
+    ]);
+  }
+
   function bar(value, max, label) {
     return h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(value), 'aria-label': label }, [
       h('span', { class: 'bar__fill', style: 'width:' + (max > 0 ? Math.round(value / max * 100) : 0) + '%' })
@@ -281,7 +289,6 @@
     if (free) {
       setText('#free-title', free.lesson.title);
       setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title + (free.lesson.duration ? ' · ' + free.lesson.duration : ''));
-      showFreeVideo(free.lesson.id);
     }
 
     renderProgram(outline, s, free && free.lesson.id);
@@ -293,18 +300,6 @@
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView();
     }
-  }
-
-  /* Видео пробного урока прямо на главной; без ответа сервера остаётся заглушка. */
-  function showFreeVideo(id) {
-    var stub = document.querySelector('.free .player');
-    if (!stub) return;
-    api('/api/course/lesson/' + encodeURIComponent(id)).then(function (r) {
-      var url = r.status === 200 && r.body.video_url;
-      if (!url || url.indexOf('/api/course/media/') !== 0) return;
-      stub.parentNode.removeAttribute('aria-hidden');
-      stub.parentNode.replaceChild(videoBlock(url), stub);
-    }).catch(function () { /* сервер недоступен */ });
   }
 
   function topicTile(topic, freeId) {
@@ -441,11 +436,11 @@
         h('h1', { class: 'lesson__title', text: lesson.title }),
         lesson.duration ? h('p', { class: 'lesson__meta', text: lesson.duration }) : null
       ]),
-      opts.content ? videoBlock(opts.content.video_url) : player(),
+      opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
       lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.action || null,
-      opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes()
+      opts.telegram ? null : (opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes())
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
@@ -481,20 +476,14 @@
         h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Открыть в Telegram' })
       ])
     ]);
-    // Текст бесплатного урока открыт всем. Если сервер недоступен, остаётся заглушка.
-    api('/api/course/lesson/' + encodeURIComponent(lesson.id))
-      .then(function (r) { return r.status === 200 ? r.body : null; })
-      .catch(function () { return null; })
-      .then(function (content) {
-        lessonScreen(app, {
-          lesson: lesson,
-          crumb: backLink(BASE, 'К описанию курса'),
-          items: items,
-          content: content,
-          action: h('p', { class: 'free-note', text: 'Этот урок открыт без оплаты и без карты.' }),
-          footer: cta
-        });
-      });
+    lessonScreen(app, {
+      lesson: lesson,
+      crumb: backLink(BASE, 'К описанию курса'),
+      items: items,
+      telegram: true,
+      action: h('p', { class: 'free-note', text: 'Этот урок открывается в Telegram-боте: без оплаты и без карты.' }),
+      footer: cta
+    });
   }
 
   /* ---------- Кабинет ---------- */
@@ -603,6 +592,8 @@
       if (auth && auth.tier) TIER = auth.tier;
       var id = new URLSearchParams(location.search).get('id') || '';
       var found = allLessons(outline).filter(function (item) { return item.lesson.id === id; })[0];
+      // Бесплатный урок без тарифа на сайте не открывается: он в боте.
+      if (found && found.lesson.free && !(auth && auth.tier)) return location.replace(BASE + 'free/');
       var open = found && (found.lesson.free || tierIncluded(found.topic.tier, TIER));
       if (found && !open && !auth) return loginScreen(app, 'login');
       if (!found || !open) return renderLessonScreen(outline, app, null);

@@ -249,9 +249,9 @@
   }
 
   function videoBlock(url) {
-    /* Свой файл курса: относительная подписанная ссылка API. */
+    /* Свой файл курса: относительная подписанная ссылка API. #t=1: первый кадр (название урока) виден до нажатия, в том числе на iPhone. */
     if (url && url.indexOf('/api/course/media/') === 0) {
-      return h('video', { class: 'video', controls: 'controls', playsinline: 'playsinline', preload: 'metadata', controlslist: 'nodownload', src: API_URL + url });
+      return h('video', { class: 'video', controls: 'controls', playsinline: 'playsinline', preload: 'metadata', controlslist: 'nodownload', src: API_URL + url + '#t=1' });
     }
     if (url && /^https?:\/\//.test(url)) {
       return h('a', { class: 'btn btn--ink', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Смотреть видео' });
@@ -303,8 +303,7 @@
       var url = r.status === 200 && r.body.video_url;
       if (!url || url.indexOf('/api/course/media/') !== 0) return;
       stub.parentNode.removeAttribute('aria-hidden');
-      /* #t=1: первый кадр (название урока) виден до нажатия, в том числе на iPhone */
-      stub.parentNode.replaceChild(videoBlock(url + '#t=1'), stub);
+      stub.parentNode.replaceChild(videoBlock(url), stub);
     }).catch(function () { /* сервер недоступен */ });
   }
 

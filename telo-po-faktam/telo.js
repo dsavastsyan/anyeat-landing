@@ -135,6 +135,18 @@
     return '≈ ' + minutes + ' ' + plural(minutes, 'минута', 'минуты', 'минут');
   }
 
+  /* Время урока по частям: видео, чтение конспекта, самостоятельное изучение исследований. */
+  var TIME_PARTS = [['video', 'video', 'Видео'], ['read', 'book', 'Чтение конспекта'], ['study', 'microscope', 'Самостоятельное изучение']];
+
+  function lessonTime(lesson, tag, cls, suffix) {
+    var parts = TIME_PARTS.filter(function (part) { return lesson.time && lesson.time[part[0]]; });
+    if (!parts.length) return lesson.duration ? h(tag, { class: cls, text: lesson.duration + (suffix || '') }) : null;
+    return h(tag, { class: cls + ' times' }, parts.map(function (part) {
+      var text = lesson.time[part[0]] + ' мин';
+      return h('span', { class: 'times__item', role: 'img', title: part[2], 'aria-label': part[2] + ': ' + text }, [icon(part[1]), text]);
+    }).concat(suffix ? [h('span', { text: suffix.replace(/^ · /, '') })] : []));
+  }
+
   function lessonsWord(n) { return n + ' ' + plural(n, 'урок', 'урока', 'уроков'); }
   function topicsWord(n) { return n + ' ' + plural(n, 'тема', 'темы', 'тем'); }
   function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
@@ -288,7 +300,10 @@
     var free = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (free) {
       setText('#free-title', free.lesson.title);
-      setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title + (free.lesson.duration ? ' · ' + free.lesson.duration : ''));
+      setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title);
+      var freeMeta = document.getElementById('free-meta');
+      var freeTime = lessonTime(free.lesson, 'p', 'free__meta');
+      if (freeMeta && freeTime) freeMeta.parentNode.insertBefore(freeTime, freeMeta.nextSibling);
     }
 
     renderProgram(outline, s, free && free.lesson.id);
@@ -434,7 +449,7 @@
       h('header', { class: 'lesson__head' }, [
         h('p', { class: 'eyebrow', text: 'Тема ' + topic.n + '. ' + topic.title }),
         h('h1', { class: 'lesson__title', text: lesson.title }),
-        lesson.duration ? h('p', { class: 'lesson__meta', text: lesson.duration }) : null
+        lessonTime(lesson, 'p', 'lesson__meta')
       ]),
       opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
@@ -451,7 +466,7 @@
         }
         return h('li', {}, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
           icon(item.state === 'done' ? 'check' : 'play'), title,
-          item.lesson.duration ? h('span', { class: 'side__hint', text: item.lesson.duration }) : null
+          lessonTime(item.lesson, 'span', 'side__hint')
         ])]);
       }))
     ]);
@@ -572,7 +587,7 @@
             return h('li', {}, [h('a', { class: 'learn-lesson', href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
               icon(isDone ? 'check' : 'play'),
               h('span', { text: lesson.id + ' ' + lesson.title }),
-              lesson.duration ? h('span', { class: 'learn-lesson__hint', text: lesson.duration + (isDone ? ' · пройден' : '') }) : null
+              lessonTime(lesson, 'span', 'learn-lesson__hint', isDone ? ' · пройден' : '')
             ])]);
           })));
         }

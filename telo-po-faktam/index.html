@@ -21,6 +21,8 @@
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
       <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5 21 8v8l-5-2.5"/></symbol>
       <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h6M10 16h6"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.6 3 5v13c4-.4 7 0 9 1.5 2-1.5 5-1.9 9-1.5V5c-4-.4-7 0-9 1.5zM12 6.5v13"/></symbol>
+      <symbol id="i-microscope" viewBox="0 0 24 24"><path d="M6 21h13M4 17h10M9 17v4M9.5 3.5l4 2-4 8-4-2zM13 7.5a6 6 0 0 1 2 11"/></symbol>
       <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
       <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="M9 12l2.5 2.5L15.5 10"/></symbol>
       <symbol id="i-part1" viewBox="0 0 24 24"><path d="M13 2.5 4.5 14H11l-1 7.500 8.500-11.500H12z"/></symbol>
@@ -59,13 +61,13 @@
             </div>
             <ul class="tiles" aria-label="Курс в цифрах">
               <li class="tile sticker tile--ink tilt-l"><span class="tile__num" data-stat="topics">36</span><span class="tile__text">тем в четырёх частях: от энергии мышцы до здоровья</span></li>
-              <li class="tile sticker tile--mustard tilt-r"><span class="tile__num" data-stat="lessons">58</span><span class="tile__text" data-stat="lessons-text">уроков с видео</span></li>
+              <li class="tile sticker tile--mustard tilt-r"><span class="tile__num" data-stat="lessons">58</span><span class="tile__text" data-stat="lessons-text">уроков с конспектом</span></li>
               <li class="tile sticker tile--mint tilt-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-link"/></svg><span class="tile__text"><strong>Каждый вывод</strong> со ссылкой на исследование</span></li>
             </ul>
           </div>
           <ul class="benefits">
-            <li class="benefit sticker tilt-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-video"/></svg><span class="benefit__title" data-stat="bounds-title">Короткие видеоуроки</span><span class="benefit__text">Одна мысль за урок, без длинных лекций</span></li>
-            <li class="benefit sticker tilt-r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-doc"/></svg><span class="benefit__title">Конспект к каждому уроку</span><span class="benefit__text">Коротко, как это работает и источники</span></li>
+            <li class="benefit sticker tilt-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-video"/></svg><span class="benefit__title" data-stat="bounds-title">Короткие видеоуроки</span><span class="benefit__text">Первый уже готов, остальные добавляются</span></li>
+            <li class="benefit sticker tilt-r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-doc"/></svg><span class="benefit__title">Конспект к каждому уроку</span><span class="benefit__text">Разбор темы, схемы и источники</span></li>
             <li class="benefit sticker tilt-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-link"/></svg><span class="benefit__title">Ссылки на исследования</span><span class="benefit__text">Любой вывод можно проверить самому</span></li>
             <li class="benefit sticker tilt-r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-part4"/></svg><span class="benefit__title">Что даёт результат</span><span class="benefit__text">От энергии мышцы до питания и восстановления</span></li>
           </ul>
@@ -82,8 +84,8 @@
               <ul class="free__notes"><li>Без оплаты</li><li>Без карты</li></ul>
               <a class="btn btn--ink" href="/telo-po-faktam/free/" data-bot="free">Бесплатный урок в Telegram</a>
             </div>
-            <div class="tilt-r" aria-hidden="true">
-              <div class="player player--mini"><span class="player__play"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></span><span class="player__label">Видео появится здесь</span></div>
+            <div class="tilt-r">
+              <a class="player player--mini" href="/telo-po-faktam/free/" data-bot="free" aria-label="Получить доступ к бесплатному уроку в Telegram"><span class="player__play"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></span><span class="player__label">Получить доступ в Telegram</span></a>
             </div>
           </div>
         </div>
@@ -94,7 +96,7 @@
           <div class="section__head">
             <p class="eyebrow">Программа</p>
             <h2 class="h2" id="program-title"><span data-stat="topics">36</span> тем в четырёх частях</h2>
-            <p class="lead">Откройте тему, чтобы увидеть уроки. Темы, которые ещё записываются, отмечены «скоро».</p>
+            <p class="lead">Откройте тему, чтобы увидеть уроки. Темы, которые ещё готовятся, отмечены «скоро».</p>
           </div>
           <div class="program" id="program-root"></div>
           <p class="program__total" id="program-total"></p>
@@ -150,7 +152,7 @@
           </div>
           <div class="faq">
             <details class="faq__item"><summary class="faq__q"><span>Как получить доступ после оплаты?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a">Через Telegram-бота курса: выбираете тариф, оформляете доступ и оплату прямо в боте. Сами уроки открываются на сайте после входа по ссылке из бота.</p></details>
-            <details class="faq__item"><summary class="faq__q"><span>Чем отличаются тарифы?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a" id="faq-tiers">Глубиной: чем выше тариф, тем больше тем и блоков конспекта.</p></details>
+            <details class="faq__item"><summary class="faq__q"><span>Чем отличаются тарифы?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a" id="faq-tiers">Числом тем: чем выше тариф, тем больше тем открыто.</p></details>
             <details class="faq__item"><summary class="faq__q"><span>Есть ли чат и кураторы?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a">Нет. Курс построен для самостоятельного обучения: видеоуроки, конспекты и ссылки на исследования.</p></details>
             <details class="faq__item"><summary class="faq__q"><span>Как вернуть деньги?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a">Возврат возможен в течение 7 дней после оплаты, если вы не открывали платные уроки. Полные условия в <a href="/telo-po-faktam/oferta/">оферте</a>.</p></details>
             <details class="faq__item"><summary class="faq__q"><span>Это медицинская консультация?</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></summary><p class="faq__a">Нет. Курс разбирает научные исследования, он не заменяет консультацию врача и не даёт персональных рекомендаций. При заболеваниях и сомнениях перед изменением нагрузки обратитесь к врачу.</p></details>

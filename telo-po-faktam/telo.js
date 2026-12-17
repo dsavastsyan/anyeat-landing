@@ -20,9 +20,9 @@
 
   // Состав тарифов по решениям Даши 14.12.2026. Число тем считается из структуры курса.
   var TIER_CARDS = [
-    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Главные выводы по каждой теме', materials: ['Блок «Коротко» в каждой теме', 'Список источников'] },
-    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Выводы и объяснение, как всё устроено', recommended: true, prev: 'Основы', materials: ['Блок «Коротко»', 'Блок «Как это работает»'] },
-    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа с разбором исследований', prev: 'Полный', materials: ['Блок «Коротко»', 'Блок «Как это работает»', 'Блок «Что говорят исследования»', 'Обновления курса с новыми видео без доплат'] }
+    { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Базовые темы о теле и тренировках', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Видео добавляются по мере готовности'] },
+    { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Базовые темы и разбор механизмов', recommended: true, prev: 'Основы', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности'] },
+    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Вся программа, включая здоровье', prev: 'Полный', materials: ['Конспект к урокам в PDF', 'Ссылки на исследования', 'Уроки добавляются по мере готовности', 'Обновления курса без доплат'] }
   ];
 
   /* ---------- Вспомогательное ---------- */
@@ -135,6 +135,18 @@
     return '≈ ' + minutes + ' ' + plural(minutes, 'минута', 'минуты', 'минут');
   }
 
+  /* Время урока по частям: видео, чтение конспекта, самостоятельное изучение исследований. */
+  var TIME_PARTS = [['video', 'video', 'Видео'], ['read', 'book', 'Чтение конспекта'], ['study', 'microscope', 'Самостоятельное изучение']];
+
+  function lessonTime(lesson, tag, cls, suffix) {
+    var parts = TIME_PARTS.filter(function (part) { return lesson.time && lesson.time[part[0]]; });
+    if (!parts.length) return lesson.duration ? h(tag, { class: cls, text: lesson.duration + (suffix || '') }) : null;
+    return h(tag, { class: cls + ' times' }, parts.map(function (part) {
+      var text = lesson.time[part[0]] + ' мин';
+      return h('span', { class: 'times__item', role: 'img', title: part[2], 'aria-label': part[2] + ': ' + text }, [icon(part[1]), text]);
+    }).concat(suffix ? [h('span', { text: suffix.replace(/^ · /, '') })] : []));
+  }
+
   function lessonsWord(n) { return n + ' ' + plural(n, 'урок', 'урока', 'уроков'); }
   function topicsWord(n) { return n + ' ' + plural(n, 'тема', 'темы', 'тем'); }
   function cap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''; }
@@ -235,10 +247,11 @@
     return node;
   }
 
-  /* Конспект из ответа API: абзацы из сегментов, только textContent. */
-  function notesFrom(paragraphs) {
+  /* Конспект из ответа API: PDF, если он есть, иначе абзацы из сегментов, только textContent. */
+  function notesFrom(paragraphs, pdf) {
     var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' })];
-    if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
+    if (pdf) children.push(h('a', { class: 'btn btn--ink', href: API_URL + pdf, target: '_blank', rel: 'noopener', text: 'Открыть конспект (PDF)' }));
+    else if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
     (paragraphs || []).forEach(function (segments) {
       var p = h('p', { class: 'notes__p' });
       segments.forEach(function (seg) { p.appendChild(segmentNode(seg)); });
@@ -248,10 +261,22 @@
   }
 
   function videoBlock(url) {
+    /* Свой файл курса: относительная подписанная ссылка API. #t=1: первый кадр (название урока) виден до нажатия, в том числе на iPhone. */
+    if (url && url.indexOf('/api/course/media/') === 0) {
+      return h('video', { class: 'video', controls: 'controls', playsinline: 'playsinline', preload: 'metadata', controlslist: 'nodownload', src: API_URL + url + '#t=1' });
+    }
     if (url && /^https?:\/\//.test(url)) {
       return h('a', { class: 'btn btn--ink', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Смотреть видео' });
     }
     return player();
+  }
+
+  /* Бесплатный урок выдаётся только в Telegram-боте: на сайте вместо плеера ссылка на бота. */
+  function telegramBlock() {
+    return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Получить доступ к бесплатному уроку в Telegram' }, [
+      h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
+      h('span', { class: 'player__label', text: 'Получить доступ в Telegram' })
+    ]);
   }
 
   function bar(value, max, label) {
@@ -270,17 +295,20 @@
     var s = stats(outline);
     setText('[data-stat="topics"]', String(s.topics));
     setText('[data-stat="lessons"]', String(s.lessons));
-    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с видео и конспектом');
+    setText('[data-stat="lessons-text"]', plural(s.lessons, 'урок', 'урока', 'уроков') + ' с конспектом');
 
     var free = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (free) {
       setText('#free-title', free.lesson.title);
-      setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title + (free.lesson.duration ? ' · ' + free.lesson.duration : ''));
+      setText('#free-meta', 'Тема ' + free.topic.n + '. ' + free.topic.title);
+      var freeMeta = document.getElementById('free-meta');
+      var freeTime = lessonTime(free.lesson, 'p', 'free__meta');
+      if (freeMeta && freeTime) freeMeta.parentNode.insertBefore(freeTime, freeMeta.nextSibling);
     }
 
     renderProgram(outline, s, free && free.lesson.id);
     renderTariffs(outline, s);
-    setText('#faq-tiers', 'Глубиной. «Основы»: ' + topicsForTier(outline, 'osnovy') + ' тем, блок «Коротко» и список источников. «Полный»: ' + topicsForTier(outline, 'polny') + ' тем и блок «Как это работает». «Максимум»: все ' + s.topics + ' тем, три блока и обновления курса.');
+    setText('#faq-tiers', 'Числом тем. «Основы»: ' + topicsForTier(outline, 'osnovy') + ', «Полный»: ' + topicsForTier(outline, 'polny') + ', «Максимум»: все ' + s.topics + ' и обновления курса.');
     initSticky();
     [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) { a.setAttribute('href', botLink(a.getAttribute('data-bot'), BASE + 'free/')); });
     if (location.hash) {
@@ -421,12 +449,13 @@
       h('header', { class: 'lesson__head' }, [
         h('p', { class: 'eyebrow', text: 'Тема ' + topic.n + '. ' + topic.title }),
         h('h1', { class: 'lesson__title', text: lesson.title }),
-        lesson.duration ? h('p', { class: 'lesson__meta', text: lesson.duration }) : null
+        lessonTime(lesson, 'p', 'lesson__meta')
       ]),
-      opts.content ? videoBlock(opts.content.video_url) : player(),
-      lesson.objective ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
+      opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
+      /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
+      lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.action || null,
-      opts.content ? notesFrom(opts.content.notes) : notes()
+      opts.telegram ? null : (opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes())
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
@@ -437,7 +466,7 @@
         }
         return h('li', {}, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
           icon(item.state === 'done' ? 'check' : 'play'), title,
-          item.lesson.duration ? h('span', { class: 'side__hint', text: item.lesson.duration }) : null
+          lessonTime(item.lesson, 'span', 'side__hint')
         ])]);
       }))
     ]);
@@ -456,26 +485,20 @@
       return { lesson: item, state: item.id === lesson.id ? 'current' : 'locked', href: BASE + 'free/', hint: 'в курсе' };
     });
     var cta = h('section', { class: 'cta', 'aria-labelledby': 'cta-title' }, [
-      h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по глубине: от основных выводов до разбора исследований.' })]),
+      h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по необходимому уровню: от понимания базовых принципов работы тела до экспертного владения физиологией тренировок.' })]),
       h('div', { class: 'cta__actions' }, [
         h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
-        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Открыть в Telegram' })
+        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })
       ])
     ]);
-    // Текст бесплатного урока открыт всем. Если сервер недоступен, остаётся заглушка.
-    api('/api/course/lesson/' + encodeURIComponent(lesson.id))
-      .then(function (r) { return r.status === 200 ? r.body : null; })
-      .catch(function () { return null; })
-      .then(function (content) {
-        lessonScreen(app, {
-          lesson: lesson,
-          crumb: backLink(BASE, 'К описанию курса'),
-          items: items,
-          content: content,
-          action: h('p', { class: 'free-note', text: 'Этот урок открыт без оплаты и без карты.' }),
-          footer: cta
-        });
-      });
+    lessonScreen(app, {
+      lesson: lesson,
+      crumb: backLink(BASE, 'К описанию курса'),
+      items: items,
+      telegram: true,
+      action: h('p', { class: 'free-note', text: 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
+      footer: cta
+    });
   }
 
   /* ---------- Кабинет ---------- */
@@ -564,7 +587,7 @@
             return h('li', {}, [h('a', { class: 'learn-lesson', href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
               icon(isDone ? 'check' : 'play'),
               h('span', { text: lesson.id + ' ' + lesson.title }),
-              lesson.duration ? h('span', { class: 'learn-lesson__hint', text: lesson.duration + (isDone ? ' · пройден' : '') }) : null
+              lessonTime(lesson, 'span', 'learn-lesson__hint', isDone ? ' · пройден' : '')
             ])]);
           })));
         }
@@ -584,6 +607,8 @@
       if (auth && auth.tier) TIER = auth.tier;
       var id = new URLSearchParams(location.search).get('id') || '';
       var found = allLessons(outline).filter(function (item) { return item.lesson.id === id; })[0];
+      // Бесплатный урок без тарифа на сайте не открывается: он в боте.
+      if (found && found.lesson.free && !(auth && auth.tier)) return location.replace(BASE + 'free/');
       var open = found && (found.lesson.free || tierIncluded(found.topic.tier, TIER));
       if (found && !open && !auth) return loginScreen(app, 'login');
       if (!found || !open) return renderLessonScreen(outline, app, null);

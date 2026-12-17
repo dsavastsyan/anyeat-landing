@@ -110,37 +110,6 @@
     });
   }
 
-  // --- Лист ожидания Google Play / RuStore -------------------------------
-  var form = document.getElementById('waitlist-form');
-  if (form) {
-    var status = document.getElementById('form-status');
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      var data = new FormData(form);
-      var email = String(data.get('email') || '').trim();
-      if (data.get('website')) return;
-      if (!/^\S+@\S+\.\S+$/.test(email)) { say(status, 'Проверьте адрес email', 'error'); return; }
-      if (!data.get('consent')) { say(status, 'Поставьте галочку согласия, чтобы мы могли написать Вам', 'error'); return; }
-      var button = form.querySelector('button[type="submit"]');
-      button.disabled = true;
-      say(status, 'Отправляем…', '');
-      postJson('/anyeat-waitlist', {
-        email: email,
-        platform: 'android',
-        personal_data_consent: true,
-        marketing_consent: true,
-        consent_version: 'anyeat-waitlist-2026-10-24',
-        source: 'anyeat.ru'
-      }).then(function () {
-        form.reset();
-        say(status, 'Готово! Напишем, когда AnyEat появится в сторах', 'ok');
-        form.classList.add('is-done');
-      }).catch(function () {
-        say(status, 'Не получилось отправить. Попробуйте ещё раз чуть позже', 'error');
-      }).then(function () { button.disabled = false; });
-    });
-  }
-
   // --- Объём героя: параллакс карточек и лёгкий наклон сцены -------------
   var stage = document.getElementById('stage');
   var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -191,7 +160,7 @@
   }
 
   // Плавное появление блоков при прокрутке.
-  var revealNodes = document.querySelectorAll('.beta-strip, .tile, .gallery, .loyalty, .feedback__copy, .feedback__form');
+  var revealNodes = document.querySelectorAll('.tile, .gallery, .feedback__copy, .feedback__form');
   if (!reduceMotion && 'IntersectionObserver' in window) {
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {

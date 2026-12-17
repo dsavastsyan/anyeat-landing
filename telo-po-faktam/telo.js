@@ -254,10 +254,20 @@
     return node;
   }
 
-  /* Конспект из ответа API: PDF, если он есть, иначе абзацы из сегментов, только textContent. */
-  function notesFrom(paragraphs, pdf) {
-    var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' })];
-    if (pdf) children.push(h('a', { class: 'btn btn--ink', href: API_URL + pdf, target: '_blank', rel: 'noopener', text: 'Открыть конспект (PDF)' }));
+  /* Конспекты из ответа API. Сервер отдаёт только то, что входит в тариф: краткий PDF всем,
+     подробный (PDF или абзацы из сегментов, только textContent) с тарифа «Полный». */
+  function notesFrom(content) {
+    var paragraphs = content.notes;
+    function file(url, text, cls) {
+      return url ? h('a', { class: 'btn ' + cls, href: API_URL + url, target: '_blank', rel: 'noopener', text: text }) : null;
+    }
+    var links = [
+      file(content.short_pdf_url, 'Краткий конспект (PDF)', 'btn--ink'),
+      file(content.pdf_url, 'Подробный конспект (PDF)', content.short_pdf_url ? 'btn--line' : 'btn--ink')
+    ].filter(Boolean);
+    var both = links.length > 1;
+    var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: both ? 'Конспекты урока' : 'Конспект урока' })];
+    if (links.length) children.push(h('div', { class: 'cta__actions' }, links));
     else if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
     (paragraphs || []).forEach(function (segments) {
       var p = h('p', { class: 'notes__p' });
@@ -478,7 +488,7 @@
       opts.content ? foldTable('Практические выводы', opts.content.takeaways) : null,
       opts.content ? foldTable('Словарь терминов', opts.content.glossary) : null,
       opts.action || null,
-      opts.telegram ? null : (opts.content ? notesFrom(opts.content.notes, opts.content.pdf_url) : notes())
+      opts.telegram ? null : (opts.content ? notesFrom(opts.content) : notes())
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),

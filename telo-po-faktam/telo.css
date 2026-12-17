@@ -446,7 +446,7 @@ a.learn-lesson:hover { background: var(--paper); }
 .fold__title { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
 .fold__table { width: 100%; border-collapse: collapse; background: var(--white); font-size: 17px; line-height: 1.5; text-align: left; }
 .fold__table th, .fold__table td { padding: 14px clamp(16px, 2vw, 24px); border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
-.fold__table thead th { background: #e9efe9; color: #34473f; font-weight: 700; }
+.fold__table thead th { background: var(--paper); color: var(--terra); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .fold__table tbody th { width: 43%; font-weight: 700; }
 .fold__table tbody td { font-weight: 400; }
 .fold__table tbody tr:last-child > * { border-bottom: 0; }

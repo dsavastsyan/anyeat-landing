@@ -261,9 +261,9 @@
 
   /* Бесплатный урок выдаётся только в Telegram-боте: на сайте вместо плеера ссылка на бота. */
   function telegramBlock() {
-    return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Смотреть бесплатный урок в Telegram' }, [
+    return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Получить доступ к бесплатному уроку в Telegram' }, [
       h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
-      h('span', { class: 'player__label', text: 'Смотреть в Telegram' })
+      h('span', { class: 'player__label', text: 'Получить доступ в Telegram' })
     ]);
   }
 
@@ -473,7 +473,7 @@
       h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по глубине: от основных выводов до разбора исследований.' })]),
       h('div', { class: 'cta__actions' }, [
         h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
-        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Открыть в Telegram' })
+        h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })
       ])
     ]);
     lessonScreen(app, {
@@ -481,7 +481,7 @@
       crumb: backLink(BASE, 'К описанию курса'),
       items: items,
       telegram: true,
-      action: h('p', { class: 'free-note', text: 'Этот урок открывается в Telegram-боте: без оплаты и без карты.' }),
+      action: h('p', { class: 'free-note', text: 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
       footer: cta
     });
   }

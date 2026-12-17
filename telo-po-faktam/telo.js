@@ -470,7 +470,7 @@
       return { lesson: item, state: item.id === lesson.id ? 'current' : 'locked', href: BASE + 'free/', hint: 'в курсе' };
     });
     var cta = h('section', { class: 'cta', 'aria-labelledby': 'cta-title' }, [
-      h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по глубине: от основных выводов до разбора исследований.' })]),
+      h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по необходимому уровню: от понимания базовых принципов работы тела до экспертного владения физиологией тренировок.' })]),
       h('div', { class: 'cta__actions' }, [
         h('a', { class: 'btn btn--ink', href: BASE + '#tariffs', text: 'Продолжить курс' }),
         h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })

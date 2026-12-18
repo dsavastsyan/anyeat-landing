@@ -482,5 +482,6 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
   .fold__table tr { padding: 14px 22px; border-bottom: 1px solid var(--line); }
   .fold__table tbody th, .fold__table td { padding: 0; border: 0; }
   .fold__table td { margin-top: 4px; color: var(--ink-soft); }
+  .fold__table--list tbody td { margin-top: 0; color: inherit; }
   .fold__table tbody tr:last-child { border-bottom: 0; }
 }

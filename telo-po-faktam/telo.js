@@ -344,12 +344,16 @@
   /* Разворачиваемый блок урока с таблицей в стиле конспекта: практические выводы и словарь терминов. */
   function foldTable(title, data, badge) {
     if (!data || !data.rows || !data.rows.length) return null;
+    /* Одна колонка: список выводов, без выделенной левой ячейки. */
+    var list = data.columns.length === 1;
     return h('details', { class: 'fold' }, [
       h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title' }, [title, badge ? tierBadge(badge) : null]), icon('chev', 'chev')]),
-      h('table', { class: 'fold__table' }, [
+      h('table', { class: list ? 'fold__table fold__table--list' : 'fold__table' }, [
         h('thead', {}, [h('tr', {}, data.columns.map(function (name) { return h('th', { scope: 'col', text: name }); }))]),
         h('tbody', {}, data.rows.map(function (row) {
-          return h('tr', {}, [h('th', { scope: 'row', text: row[0] }), h('td', { text: row[1] })]);
+          return h('tr', {}, list
+            ? [h('td', { text: row[0] })]
+            : [h('th', { scope: 'row', text: row[0] }), h('td', { text: row[1] })]);
         }))
       ])
     ]);

@@ -328,6 +328,8 @@ a.side__item:hover { background: var(--paper); }
 .cta__actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .locked { display: grid; justify-items: start; gap: 16px; padding: clamp(24px, 4vw, 40px); }
 .locked > svg { width: 44px; height: 44px; }
+/* воздух между последним блоком страницы и чертой подвала */
+#app > :last-child:not(.lesson) { margin-bottom: 72px; }
 
 .cabinet { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 22px 44px; padding: clamp(24px, 4vw, 40px); background: var(--mint); border: 4px solid #fff; border-radius: 28px; box-shadow: var(--shadow); }
 .cabinet__who { display: grid; gap: 10px; }

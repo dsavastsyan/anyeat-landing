@@ -134,6 +134,12 @@
     return { min: min, max: max, mid: Math.round((min + max) / 2) };
   }
 
+  /* Время темы показываем, только когда оно есть у каждого её урока: иначе сумма занижена или «≈ 0 минут». */
+  function topicTime(lessons) {
+    var all = lessons.every(function (lesson) { return parseDuration(lesson.duration); });
+    return all ? approx(sumDurations(lessons).mid) : '';
+  }
+
   function approx(minutes) {
     if (minutes >= 90) {
       var hours = Math.round((minutes / 60) * 2) / 2;
@@ -601,10 +607,10 @@
   function topicTile(outline, topic, freeId) {
     var n = topic.lessons.length;
     var planned = topic.planned || [];
-    var d = sumDurations(topic.lessons);
-    var meta = h('div', { class: 'topic__meta' }, n > 0
-      ? [h('span', { text: lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(d.mid) }), h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]
-      : [h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]);
+    var time = n > 0 ? topicTime(topic.lessons) : '';
+    var meta = h('div', { class: 'topic__meta' }, (n > 0 ? [h('span', { text: lessonsWord(n) })] : [])
+      .concat(time ? [h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: time })] : [])
+      .concat([h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]));
     var body = [cover(topic), h('div', { class: 'topic__body' }, [h('h4', { class: 'topic__title', text: topic.title }), meta])];
     if (n === 0 && planned.length === 0) return h('li', { class: 'topic' }, body);
     body[1].appendChild(h('div', { class: 'topic__more' }, [h('span', { text: 'Уроки темы' }), icon('chev', 'chev')]));
@@ -885,7 +891,8 @@
         var doneInTopic = topic.lessons.filter(function (lesson) { return done.indexOf(lesson.id) !== -1; }).length;
         var title = h('h3', { class: 'topic__title' }, [topic.title + '\u2002', h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]);
         var head = h('div', { class: 'topic__body' }, [title, n > 0
-          ? h('div', { class: 'topic__meta' }, [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(sumDurations(topic.lessons).mid) })])
+          ? h('div', { class: 'topic__meta' }, [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) })]
+            .concat(topicTime(topic.lessons) ? [h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: topicTime(topic.lessons) })] : []))
           : null]);
         if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
         var children = [cover(topic), head];

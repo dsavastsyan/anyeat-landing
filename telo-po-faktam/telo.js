@@ -503,14 +503,13 @@
           h('span', { class: 'tariff__prices' }, [
             h('s', { class: 'tariff__old', 'aria-label': 'Будет стоить ' + rub(tier.later), title: 'Будет стоить после первых 1000 участников', text: rub(tier.later) }),
             h('span', { class: 'tariff__price', text: rub(tier.price) })
-          ]),
-          h('span', { class: 'tariff__price-note', text: 'разовая оплата' })
+          ])
         ]),
         buy,
         stub,
         group('Что внутри', inside),
         group('Материалы', tier.materials),
-        group('Доступ', ['Оплата в Telegram-боте, уроки на сайте', 'Разовая оплата', 'В своём темпе, вечный доступ'])
+        group('Доступ', ['Оплата в Telegram-боте, уроки на сайте', 'В своём темпе, вечный доступ'])
       ]));
     });
   }

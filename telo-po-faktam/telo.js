@@ -1035,7 +1035,8 @@
   /* ---------- Показ пробного урока ---------- */
 
   /* Приветствие, три шага по странице и проба карточек. Показывается один раз в этом браузере,
-     только когда урок открыт по ссылке из бота. /free/?tour=1 показывает заново. */
+     только когда урок открыт по ссылке из бота. /free/?tour=1 показывает заново.
+     Пропустить или закрыть показ нельзя; пройденным он считается после карточек, до этого начинается заново. */
   var TOUR_KEY = 'telo_course_tour_v1';
   var TOUR_FORCE = /[?&]tour=1\b/.test(location.search);
 
@@ -1050,10 +1051,19 @@
     return button;
   }
 
-  /* Маленькая панель: шаг, подпись тарифа, крестик, заголовок, текст и одна кнопка. */
+  /* Окно показа закрывается только своими кнопками. Escape гасим, а если браузер всё равно закрыл окно
+     (повторный Escape, кнопка «Назад» на Android), открываем снова. */
+  function tourLock(dialog, finished, onDone) {
+    dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
+    dialog.addEventListener('close', function () {
+      if (!finished()) { dialog.showModal(); return; }
+      dialog.remove();
+      onDone();
+    });
+  }
+
+  /* Маленькая панель: шаг, подпись тарифа, заголовок, текст и одна кнопка. */
   function tourPanel(panel, opts) {
-    var close = tourButton('tour-panel__close', '×', opts.onClose);
-    close.setAttribute('aria-label', 'Закрыть');
     var bottom = opts.total || opts.button ? h('div', { class: 'tour-panel__bottom' }, [
       h('span', { class: 'tour-dots', 'aria-hidden': 'true' }, Array.apply(null, Array(opts.total || 0)).map(function (_, i) {
         return h('i', { class: i < opts.step ? 'is-on' : false });
@@ -1062,11 +1072,10 @@
     ]) : null;
     panel.textContent = '';
     [
-      h('div', { class: 'tour-panel__top' }, [
+      opts.total || opts.tier ? h('div', { class: 'tour-panel__top' }, [
         opts.total ? h('span', { class: 'tour-panel__step', text: 'Шаг ' + opts.step + ' из ' + opts.total }) : null,
-        opts.tier ? h('span', { class: 'tag tag--line tag--maksimum', text: 'Максимум' }) : null,
-        close
-      ]),
+        opts.tier ? h('span', { class: 'tag tag--line tag--maksimum', text: 'Максимум' }) : null
+      ]) : null,
       h('h2', { class: 'tour-panel__title', id: 'tour-title', text: opts.title }),
       h('p', { text: opts.text }),
       opts.extra || null,
@@ -1120,8 +1129,9 @@
     var panel = h('div', { class: 'tour-panel tour-panel--flow' });
     var two = null;
     var card = null;
+    var over = false;
 
-    function finish() { dialog.close(); }
+    function finish() { over = true; dialog.close(); }
     function next() {
       i += 1;
       flipped = false;
@@ -1133,12 +1143,11 @@
       tourPanel(panel, flipped ? {
         title: 'Удалось вспомнить?',
         text: '«Знаю» или свайп вправо. «Ещё учу» или свайп влево. После круга можно повторить только то, что ещё учите.',
-        button: 'Вернуться к уроку', onButton: finish, onClose: finish
+        button: 'Вернуться к уроку', onButton: finish
       } : {
         tier: true,
         title: 'Вспомните определение',
-        text: 'Прочитайте термин и попробуйте вспомнить, что он значит. Нажмите на карточку, чтобы проверить себя.',
-        onClose: finish
+        text: 'Прочитайте термин и попробуйте вспомнить, что он значит. Нажмите на карточку, чтобы проверить себя.'
       });
     }
     function draw() {
@@ -1154,7 +1163,6 @@
       screen.textContent = '';
       [
         h('div', { class: 'cards__meta' }, [
-          tourButton('linkbtn', '✕ Закрыть', finish),
           h('span', { text: (i + 1) + ' из ' + rows.length }),
           tourButton('linkbtn', 'Сначала: ' + (defFirst ? 'определение' : 'термин'), function () { defFirst = !defFirst; flipped = false; draw(); })
         ]),
@@ -1167,7 +1175,7 @@
 
     dialog.appendChild(screen);
     dialog.appendChild(panel);
-    dialog.addEventListener('close', function () { if (tried) track('tour', 'cards_done'); dialog.remove(); done(); });
+    tourLock(dialog, function () { return over; }, function () { if (tried) track('tour', 'cards_done'); done(); });
     document.body.appendChild(dialog);
     dialog.showModal();
     draw();
@@ -1176,7 +1184,6 @@
   function runTour(steps, lesson, content) {
     var blocker = h('div', { class: 'tour-block' });
     var panel = h('div', { class: 'tour-panel', role: 'dialog', 'aria-labelledby': 'tour-title' });
-    var index = 0;
     var target = null;
     var opened = null;
 
@@ -1185,16 +1192,13 @@
       if (opened) opened.open = false;
       target = opened = null;
     }
-    function end(completed) {
-      track('tour', completed === true ? 'done' : 'closed' + (index + 1));
+    function end() {
+      track('tour', 'done');
       clear();
       blocker.remove();
       panel.remove();
-      document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', place);
-      markTourSeen();
     }
-    function onKey(event) { if (event.key === 'Escape') end(); }
 
     /* Подсвеченный блок должен оказаться между шапкой и панелью. */
     function place() {
@@ -1214,7 +1218,6 @@
 
     function show(i) {
       clear();
-      index = i;
       var step = steps[i];
       var last = i === steps.length - 1;
       track('tour', 'step' + (i + 1));
@@ -1224,12 +1227,11 @@
       tourPanel(panel, {
         step: i + 1, total: steps.length, tier: step.tier, title: step.title, text: step.text, extra: step.extra,
         button: step.button || (last ? 'Готово' : 'Далее'),
-        onClose: end,
         onButton: function () {
           if (step.fold) {
-            end(true);
-            tourCards(lesson, content.glossary.rows, function () { window.scrollTo(0, 0); });
-          } else if (last) end(true); else show(index + 1);
+            end();
+            tourCards(lesson, content.glossary.rows, function () { markTourSeen(); window.scrollTo(0, 0); });
+          } else if (last) { end(); markTourSeen(); } else show(i + 1);
         }
       });
       place();
@@ -1239,7 +1241,6 @@
 
     document.body.appendChild(blocker);
     document.body.appendChild(panel);
-    document.addEventListener('keydown', onKey);
     window.addEventListener('resize', place);
     show(0);
   }
@@ -1260,13 +1261,11 @@
     [
       h('h2', { class: 'tour-welcome__title', id: 'tour-welcome-title', text: 'Перед вами настоящий урок курса. Здесь открыто всё' }),
       h('ul', { class: 'tour-welcome__list' }, items.map(function (item) { return h('li', {}, [h('span', {}, [item[1]]), item[2]]); })),
-      tourButton('btn btn--ink btn--wide', 'Начать показ в ' + steps.length + ' ' + plural(steps.length, 'шаг', 'шага', 'шагов'), function () { go = true; dialog.close(); }),
-      tourButton('btn btn--line btn--wide', 'Пропустить показ', function () { dialog.close(); })
+      tourButton('btn btn--ink btn--wide', 'Начать показ', function () { go = true; dialog.close(); })
     ].forEach(function (node) { dialog.appendChild(node); });
-    dialog.addEventListener('close', function () {
-      dialog.remove();
-      track('tour', go ? 'start' : 'skip');
-      if (go) runTour(steps, lesson, content); else markTourSeen();
+    tourLock(dialog, function () { return go; }, function () {
+      track('tour', 'start');
+      runTour(steps, lesson, content);
     });
     document.body.appendChild(dialog);
     dialog.showModal();

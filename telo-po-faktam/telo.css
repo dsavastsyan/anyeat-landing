@@ -493,3 +493,63 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
   .fold__table--list tbody td { margin-top: 0; color: inherit; }
   .fold__table tbody tr:last-child { border-bottom: 0; }
 }
+
+/* ---------- «Мой словарь» ---------- */
+.page-top__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.page-top__row > .crumbs { flex: 1 1 320px; }
+.mine { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.cabinet .mine { margin-top: 12px; }
+.mine__count { min-width: 24px; padding: 0 7px; border-radius: 999px; background: var(--terra); color: #fff; font-size: 13px; line-height: 24px; text-align: center; }
+.mine__count[hidden] { display: none; }
+.bm { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--terra); cursor: pointer; }
+.bm svg { width: 24px; height: 24px; }
+.bm[aria-pressed="true"] svg { fill: currentColor; }
+.fold__all { display: block; width: calc(100% - 32px); min-height: 44px; margin: 0 16px 14px; border: 1.5px dashed var(--terra); border-radius: 14px; background: none; color: var(--terra); font: inherit; font-weight: 600; cursor: pointer; }
+.fold__all:disabled { border-style: solid; border-color: var(--line); color: var(--ink-soft); cursor: default; }
+.fold__table td.fold__mark { width: 68px; padding: 6px 12px; text-align: right; }
+.fold__table tr.is-hit > * { background: #f0dcd3; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 16px; background: var(--ink); color: var(--paper); box-shadow: var(--shadow); }
+.toast a { color: #fff; font-weight: 700; }
+.sheet { width: min(420px, calc(100vw - 24px)); margin: auto; padding: 24px; border: 4px solid #fff; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+.sheet[open] { display: grid; gap: 14px; }
+.sheet::backdrop { background: rgba(15, 26, 29, 0.72); }
+.sheet__title { font-size: 23px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.sheet .btn { justify-content: center; text-align: center; }
+.dict { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 720px; margin: 0 auto; padding: 22px 0 56px; }
+.dict .back, .dict__close { justify-self: start; }
+.dict__trial { display: grid; gap: 12px; justify-items: start; padding: 18px; border: 1.5px solid var(--terra); border-radius: 20px; background: #f0dcd3; }
+.dict__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(34, 47, 51, 0.08); }
+.dict__tab { min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.dict__tab[aria-selected="true"] { background: var(--paper-light); box-shadow: 0 2px 6px rgba(34, 47, 51, 0.14); }
+.dict__pick { width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--paper-light); color: var(--ink); font: inherit; font-weight: 600; text-overflow: ellipsis; }
+.dict__list { border: 2px solid var(--line); border-radius: 22px; background: var(--white); overflow: hidden; }
+.dict__row { display: flex; align-items: flex-start; gap: 12px; padding: 16px 12px 14px 20px; border-bottom: 1px solid var(--line); }
+.dict__row:last-child { border-bottom: 0; }
+.dict__row > div { flex: 1; min-width: 0; }
+.dict__term { font-size: 17px; font-weight: 700; }
+.dict__text { overflow-wrap: anywhere; }
+.dict__from { display: inline-block; padding: 8px 0 2px; color: var(--terra); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+.dict__empty { display: grid; gap: 12px; justify-items: center; padding: 32px 22px; text-align: center; }
+.dict__empty h2 { font-size: 22px; }
+.dict__none { text-align: center; color: var(--ink-soft); }
+.cards__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.cards__meta .linkbtn { min-height: 44px; }
+.card3d { display: block; width: 100%; height: clamp(300px, 52vh, 420px); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; perspective: 1200px; cursor: pointer; touch-action: pan-y; user-select: none; }
+.card3d__inner { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s; }
+.card3d.is-flipped .card3d__inner { transform: rotateY(180deg); }
+.card3d__side { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 28px 24px 56px; border: 2px solid var(--line); border-radius: 28px; background: var(--white); box-shadow: var(--shadow); backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: center; overflow-wrap: anywhere; }
+.card3d__side--back { transform: rotateY(180deg); background: var(--paper-light); }
+.card3d__term { font-size: clamp(24px, 6vw, 34px); font-weight: 700; line-height: 1.2; }
+.card3d__meaning { font-size: clamp(19px, 4.6vw, 24px); line-height: 1.4; }
+.card3d__side small { position: absolute; bottom: 16px; left: 20px; right: 20px; color: var(--ink-soft); font-size: 13px; }
+.cards__two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cards__two .btn, .dict .btn--wide { justify-content: center; }
+.cards__sum { display: grid; gap: 16px; padding: 30px 22px; text-align: center; }
+.cards__nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cards__nums strong { display: block; font-size: 40px; line-height: 1.1; }
+@media (max-width: 640px) {
+  .fold__table--marks tbody tr { position: relative; padding-right: 64px; min-height: 68px; }
+  .fold__table--marks td.fold__mark { position: absolute; top: 8px; right: 10px; width: auto; margin: 0; padding: 0; }
+  .fold__table--marks tr.is-hit { background: #f0dcd3; }
+}
+@media (prefers-reduced-motion: reduce) { .card3d__inner { transition: none; } }

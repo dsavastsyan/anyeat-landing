@@ -24,7 +24,7 @@
   var TIER_CARDS = [
     { id: 'osnovy', title: 'Основы', price: 990, later: 1990, lead: 'Фундаментальные знания для осознанных тренировок', materials: ['Базовый конспект с ключевыми выводами'] },
     { id: 'polny', title: 'Полный', price: 2490, later: 4900, lead: 'Углублённое понимание физиологии и тренировочных процессов', recommended: true, prev: 'Основы', materials: ['Базовый и расширенный конспекты', 'Практическое применение полученных знаний'] },
-    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Максимальное погружение в науку о фитнесе для тех, кто стремится к экспертному уровню знаний', prev: 'Полный', materials: ['Базовый и расширенный конспекты', 'Практическое применение полученных знаний', 'Все будущие обновления курса и новые уроки без доплаты'] }
+    { id: 'maksimum', title: 'Максимум', price: 4900, later: 8900, lead: 'Максимальное погружение в науку о фитнесе для тех, кто стремится к экспертному уровню знаний', prev: 'Полный', materials: ['«Мой словарь»: сохраняйте термины и выводы и учите термины карточками', 'Базовый и расширенный конспекты', 'Практическое применение полученных знаний', 'Все будущие обновления курса и новые уроки без доплаты'] }
   ];
 
   /* ---------- Вспомогательное ---------- */
@@ -362,22 +362,194 @@
     return button;
   }
 
-  /* Разворачиваемый блок урока с таблицей в стиле конспекта: практические выводы и словарь терминов. */
-  function foldTable(title, data, badge) {
+  /* ---------- «Мой словарь» ---------- */
+
+  /* Сохранённые строки «Словаря терминов» и «Практических выводов». Режимы: 'server' («Максимум», словарь
+     на сервере бота), 'trial' (проба на бесплатном уроке, только этот браузер), 'locked' (платный урок
+     без «Максимума»: закладка предлагает тариф), null (словарь недоступен, закладок нет). */
+  var DICT_KEY = 'telo_course_dictionary_v1';
+  var JUMP_KEY = 'telo_course_dictionary_jump';
+  var DICT_KINDS = ['glossary', 'takeaways'];
+  var dict = { mode: null, items: [] };
+  var dictPainters = [];
+
+  function itemKey(x) { return [x.kind, x.lesson, x.a, x.b].join('\u0001'); }
+  function readTrial() {
+    try {
+      var parsed = JSON.parse(window.localStorage.getItem(DICT_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(function (x) { return x && DICT_KINDS.indexOf(x.kind) !== -1 && typeof x.a === 'string' && typeof x.b === 'string' && typeof x.lesson === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+  function writeTrial(items) {
+    try { if (items.length) window.localStorage.setItem(DICT_KEY, JSON.stringify(items)); else window.localStorage.removeItem(DICT_KEY); } catch (e) { /* хранилище недоступно */ }
+  }
+  function dictFind(x) {
+    var key = itemKey(x);
+    return dict.items.filter(function (item) { return itemKey(item) === key; })[0];
+  }
+
+  function dictRequest(body) {
+    return api('/api/course/dictionary', body ? { method: 'POST', body: body } : {}).then(function (r) {
+      if (r.status !== 200 || !Array.isArray(r.body.items)) throw new Error('HTTP ' + r.status);
+      dict.items = r.body.items;
+    });
+  }
+
+  function dictLoad(mode) {
+    dict = { mode: mode, items: [] };
+    dictPainters = [];
+    if (mode === 'trial') dict.items = readTrial();
+    if (mode !== 'server') return Promise.resolve();
+    /* Сохранённое во время пробы переезжает в словарь «Максимума». */
+    var trial = readTrial();
+    return (trial.length ? dictRequest({ add: trial.slice(0, 200) }).then(function () { writeTrial([]); }) : dictRequest())
+      .catch(function () { dict.mode = null; });
+  }
+
+  function dictChange(add, remove) {
+    if (dict.mode === 'trial') {
+      var gone = remove.map(itemKey);
+      dict.items = dict.items.filter(function (item) { return gone.indexOf(itemKey(item)) === -1; })
+        .concat(add.filter(function (item) { return !dictFind(item); }));
+      writeTrial(dict.items);
+      return Promise.resolve();
+    }
+    return dictRequest({ add: add, remove: remove.map(function (item) { return item.id; }) });
+  }
+
+  function bookmarkIcon() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M6 3.5h12V21l-6-4.2L6 21z');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function bookmark(on) {
+    var button = h('button', { type: 'button', class: 'bm' }, [bookmarkIcon()]);
+    paintBookmark(button, on);
+    return button;
+  }
+  function paintBookmark(button, on) {
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on ? 'Убрать из словаря' : 'Сохранить в словарь');
+  }
+
+  function dictToast(text, withLink) {
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var toast = h('div', { class: 'toast', role: 'status' }, [h('span', { text: text }), withLink ? h('a', { href: BASE + 'dictionary/', text: 'Открыть' }) : null]);
+    document.body.appendChild(toast);
+    setTimeout(function () { toast.remove(); }, 4000);
+  }
+
+  function dictSave(add, remove, done) {
+    dictChange(add, remove).then(function () {
+      dictPainters.forEach(function (paint) { paint(); });
+      dictToast(done, add.length > 0);
+    }).catch(function () { dictToast('Не получилось сохранить. Обновите страницу.', false); });
+  }
+
+  /* Окно «словарь есть в Максимуме»: купившим показывается доплата. */
+  function dictionaryOffer() {
+    if (document.querySelector('.sheet')) return;
+    var card = TIER_CARDS[2];
+    var owned = TIER_CARDS.filter(function (tier) { return tier.id === TIER; })[0];
+    var close = h('button', { type: 'button', class: 'btn btn--line btn--wide', text: 'Не сейчас' });
+    var dialog = h('dialog', { class: 'sheet', tabindex: '-1', 'aria-labelledby': 'sheet-title' }, [
+      h('h2', { class: 'sheet__title', id: 'sheet-title', text: 'Свой словарь есть в тарифе «Максимум»' }),
+      h('p', { text: 'Сохраняйте термины и выводы из любого урока и учите термины карточками.' }),
+      h('a', { class: 'btn btn--terra btn--wide', href: botLink(card.id, BASE + '#tariffs'), text: owned ? 'Доплатить ' + rub(card.price - owned.price) + ' в Telegram' : 'Оформить «' + card.title + '» в Telegram' }),
+      close
+    ]);
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    dialog.focus();
+  }
+
+  /* Кнопка «Мой словарь» в шапке урока и в кабинете. */
+  function dictionaryButton() {
+    var locked = dict.mode === 'locked' && !readTrial().length;
+    var count = h('b', { class: 'mine__count' });
+    var button = locked ? h('button', { type: 'button', class: 'mine' }, ['Мой словарь'])
+      : h('a', { class: 'mine', href: BASE + 'dictionary/' }, ['Мой словарь', count]);
+    if (locked) button.addEventListener('click', dictionaryOffer);
+    function paint() {
+      var n = dict.mode === 'locked' ? readTrial().length : dict.items.length;
+      count.textContent = n ? String(n) : '';
+      count.hidden = !n;
+    }
+    dictPainters.push(paint);
+    paint();
+    return button;
+  }
+
+  /* Разворачиваемый блок урока с таблицей в стиле конспекта: практические выводы и словарь терминов.
+     save: {kind, lesson}, тогда у каждой строки закладка. */
+  function foldTable(title, data, badge, save) {
     if (!data || !data.rows || !data.rows.length) return null;
     /* Одна колонка: список выводов, без выделенной левой ячейки. */
     var list = data.columns.length === 1;
-    return h('details', { class: 'fold' }, [
+    var marks = Boolean(save && dict.mode);
+    var items = data.rows.map(function (row) { return { kind: save && save.kind, lesson: save && save.lesson, a: row[0], b: list ? '' : row[1] || '' }; });
+    var all = null;
+    var rows = data.rows.map(function (row, i) {
+      var cells = list
+        ? [h('td', { text: row[0] })]
+        : [h('th', { scope: 'row', text: row[0] }), h('td', { text: row[1] })];
+      var tr = h('tr', {}, cells);
+      if (!marks) return tr;
+      var button = bookmark(false);
+      tr.appendChild(h('td', { class: 'fold__mark' }, [button]));
+      tr.setAttribute('data-item', itemKey(items[i]));
+      button.addEventListener('click', function () {
+        if (dict.mode === 'locked') return dictionaryOffer();
+        var saved = dictFind(items[i]);
+        dictSave(saved ? [] : [items[i]], saved ? [saved] : [], saved ? 'Убрано из словаря' : 'Сохранено в «Мой словарь»');
+      });
+      dictPainters.push(function () { paintBookmark(button, Boolean(dictFind(items[i]))); });
+      dictPainters[dictPainters.length - 1]();
+      return tr;
+    });
+    if (marks && save.kind === 'glossary') {
+      all = h('button', { type: 'button', class: 'fold__all' });
+      all.addEventListener('click', function () {
+        if (dict.mode === 'locked') return dictionaryOffer();
+        var add = items.filter(function (item) { return !dictFind(item); });
+        dictSave(add, [], 'Сохранено терминов: ' + add.length);
+      });
+      var paintAll = function () {
+        var done = items.every(dictFind);
+        all.textContent = done ? 'Все термины урока в словаре' : 'Сохранить все термины урока';
+        all.disabled = done;
+      };
+      dictPainters.push(paintAll);
+      paintAll();
+    }
+    return h('details', { class: 'fold', 'data-kind': save ? save.kind : false }, [
       h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title' }, [title, badge ? tierBadge(badge) : null]), icon('chev', 'chev')]),
-      h('table', { class: list ? 'fold__table fold__table--list' : 'fold__table' }, [
-        h('thead', {}, [h('tr', {}, data.columns.map(function (name) { return h('th', { scope: 'col', text: name }); }))]),
-        h('tbody', {}, data.rows.map(function (row) {
-          return h('tr', {}, list
-            ? [h('td', { text: row[0] })]
-            : [h('th', { scope: 'row', text: row[0] }), h('td', { text: row[1] })]);
-        }))
+      all,
+      h('table', { class: (list ? 'fold__table fold__table--list' : 'fold__table') + (marks ? ' fold__table--marks' : '') }, [
+        h('thead', {}, [h('tr', {}, data.columns.map(function (name) { return h('th', { scope: 'col', text: name }); }).concat(marks ? [h('th', { scope: 'col', 'aria-label': 'Словарь' })] : []))]),
+        h('tbody', {}, rows)
       ])
     ]);
+  }
+
+  /* Переход из словаря: открыть нужный блок урока и подсветить строку. */
+  function jumpToSaved(app) {
+    var key = '';
+    try { key = window.sessionStorage.getItem(JUMP_KEY) || ''; window.sessionStorage.removeItem(JUMP_KEY); } catch (e) { /* хранилище недоступно */ }
+    if (!key) return;
+    var row = [].filter.call(app.querySelectorAll('tr[data-item]'), function (tr) { return tr.getAttribute('data-item') === key; })[0];
+    if (!row) return;
+    row.closest('details').open = true;
+    row.classList.add('is-hit');
+    row.scrollIntoView({ block: 'center' });
   }
 
   /* Бесплатный урок открывается по личной ссылке из Telegram-бота: без неё вместо плеера ссылка на бота. */
@@ -564,8 +736,8 @@
       opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : null),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
       lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
-      opts.content ? foldTable('Практические выводы', opts.content.takeaways, opts.badges && BADGE_FULL) : null,
-      opts.content ? foldTable('Словарь терминов', opts.content.glossary, opts.badges && BADGE_FULL) : null,
+      opts.content ? foldTable('Практические выводы', opts.content.takeaways, opts.badges && BADGE_FULL, { kind: 'takeaways', lesson: lesson.id }) : null,
+      opts.content ? foldTable('Словарь терминов', opts.content.glossary, opts.badges && BADGE_FULL, { kind: 'glossary', lesson: lesson.id }) : null,
       opts.action || null,
       opts.telegram ? null : (opts.content ? notesFrom(opts.content, opts.badges) : null)
     ]);
@@ -584,8 +756,11 @@
         ])]);
       }))
     ]);
-    app.appendChild(h('div', { class: 'page-top' }, [opts.crumb]));
+    var hasTables = opts.content && (opts.content.takeaways || opts.content.glossary);
+    var mine = dict.mode === 'server' || (dict.mode && hasTables) ? dictionaryButton() : null;
+    app.appendChild(h('div', { class: 'page-top' }, [mine ? h('div', { class: 'page-top__row' }, [opts.crumb, mine]) : opts.crumb]));
     app.appendChild(h('div', { class: 'lesson' }, [h('div', { class: 'lesson__grid' }, [main, side]), opts.footer || null]));
+    jumpToSaved(app);
   }
 
   function renderFree(outline, app) {
@@ -627,10 +802,12 @@
     }
 
     authenticate().then(function (auth) {
+      if (auth && auth.tier) TIER = auth.tier;
       if (!getSession()) return show(null, Boolean(auth && auth.error));
       return api('/api/course/lesson/' + encodeURIComponent(lesson.id)).then(function (r) {
         var open = r.status === 200 && !r.body.telegram_only;
-        show(open ? r.body : null, false);
+        if (!open) return show(null, false);
+        return dictLoad(TIER === 'maksimum' ? 'server' : 'trial').then(function () { show(r.body, false); });
       });
     }).catch(function () { show(null, false); });
   }
@@ -672,7 +849,7 @@
       if (auth.error) return loginScreen(app, 'link');
       if (!auth.tier) return loginScreen(app, 'none');
       TIER = auth.tier;
-      renderCabinet(outline, app);
+      return dictLoad(TIER === 'maksimum' ? 'server' : 'trial').then(function () { renderCabinet(outline, app); });
     }).catch(function () { serverError(app); });
   }
 
@@ -690,7 +867,8 @@
       h('div', { class: 'cabinet__who' }, [
         h('p', { class: 'eyebrow', text: 'Личный кабинет' }),
         h('h1', { class: 'lesson__title', text: 'Курс «Наука о фитнесе»' }),
-        h('p', { class: 'lesson__meta' }, ['Ваш тариф: ', h('strong', { text: TIER_LABEL[TIER] })])
+        h('p', { class: 'lesson__meta' }, ['Ваш тариф: ', h('strong', { text: TIER_LABEL[TIER] })]),
+        dict.mode === 'server' || dict.items.length ? dictionaryButton() : null
       ]),
       h('div', { class: 'cabinet__progress', role: 'status' }, [
         h('span', { class: 'cabinet__count', text: 'Пройдено ' + doneCount + ' из ' + available.length + ' ' + plural(available.length, 'урока', 'уроков', 'уроков') }),
@@ -749,7 +927,8 @@
       return api('/api/course/lesson/' + encodeURIComponent(id)).then(function (r) {
         if (r.status === 401) { setSession(''); return loginScreen(app, 'login'); }
         if (r.status !== 200) throw new Error('HTTP ' + r.status);
-        renderLessonScreen(outline, app, r.body);
+        return dictLoad(TIER === 'maksimum' ? 'server' : found.lesson.free ? 'trial' : 'locked')
+          .then(function () { renderLessonScreen(outline, app, r.body); });
       });
     }).catch(function () { serverError(app); });
   }
@@ -839,6 +1018,180 @@
     if (video) onWatched(video, function () { markPassed(lesson.id); refresh(); });
   }
 
+  /* ---------- Страница «Мой словарь» и карточки ---------- */
+
+  function renderDictionary(outline, app) {
+    var wasMax = knownTier() === 'maksimum';
+    authenticate().then(function (auth) {
+      if (auth && auth.tier) TIER = auth.tier;
+      /* Словарь «Максимума» лежит на сервере: без входа показывать пустую пробу нельзя. */
+      if (wasMax && !(auth && auth.tier)) return loginScreen(app, auth && auth.error ? 'link' : 'login');
+      return dictLoad(TIER === 'maksimum' ? 'server' : 'trial').then(function () {
+        if (!dict.mode) return serverError(app);
+        dictionaryScreen(outline, app);
+      });
+    }).catch(function () {
+      if (wasMax) return serverError(app);
+      dictLoad('trial').then(function () { dictionaryScreen(outline, app); });
+    });
+  }
+
+  function dictionaryScreen(outline, app) {
+    var lessons = allLessons(outline).map(function (item) { return item.lesson; });
+    var titles = {};
+    lessons.forEach(function (lesson) { titles[lesson.id] = lesson.title; });
+    var order = lessons.map(function (lesson) { return lesson.id; });
+    var trial = dict.mode === 'trial';
+    var view = { tab: 'glossary', lesson: 'all', cards: null, defFirst: false };
+    var root = h('div', { class: 'dict' });
+    app.appendChild(root);
+
+    function savedIn(kind) {
+      return dict.items.filter(function (item) { return item.kind === kind; })
+        .sort(function (x, y) { return order.indexOf(x.lesson) - order.indexOf(y.lesson); });
+    }
+    function inFilter(item) { return view.lesson === 'all' || item.lesson === view.lesson; }
+    function button(cls, text, onClick, extra) {
+      var node = h('button', Object.assign({ type: 'button', class: cls, text: text }, extra || {}));
+      node.addEventListener('click', onClick);
+      return node;
+    }
+
+    function draw() {
+      root.textContent = '';
+      [].forEach.call(view.cards ? cardNodes() : listNodes(), function (node) { if (node) root.appendChild(node); });
+    }
+
+    function listNodes() {
+      var head = [
+        backLink(BASE + (trial ? 'free/' : 'learn/'), trial ? 'К уроку' : 'Мои уроки'),
+        h('h1', { class: 'lesson__title', text: 'Мой словарь' })
+      ];
+      if (!dict.items.length) {
+        return head.concat([h('div', { class: 'dict__empty sticker' }, [
+          h('h2', { text: 'Пока ничего не сохранено' }),
+          h('p', { text: 'Нажмите на закладку рядом с термином или выводом в уроке' }),
+          h('a', { class: 'btn btn--ink', href: BASE + (trial ? 'free/' : 'learn/'), text: 'Открыть урок' })
+        ])]);
+      }
+      var inTab = savedIn(view.tab);
+      var used = order.filter(function (id) { return inTab.some(function (item) { return item.lesson === id; }); });
+      if (used.indexOf(view.lesson) === -1) view.lesson = 'all';
+      var shown = inTab.filter(inFilter);
+      var select = null;
+      if (used.length > 1) {
+        select = h('select', { class: 'dict__pick', 'aria-label': 'Урок' }, [h('option', { value: 'all', text: 'Все уроки' })].concat(used.map(function (id) {
+          return h('option', { value: id, text: titles[id] });
+        })));
+        select.value = view.lesson;
+        select.addEventListener('change', function () { view.lesson = select.value; draw(); });
+      }
+      return head.concat([
+        trial ? h('div', { class: 'dict__trial' }, [
+          h('p', { text: 'Пока ваш словарь только в этом браузере. С «Максимумом» он собирается из всех уроков и доступен везде.' }),
+          button('btn btn--terra', 'О тарифе «Максимум»', dictionaryOffer)
+        ]) : null,
+        h('div', { class: 'dict__tabs', role: 'tablist' }, [['glossary', 'Термины'], ['takeaways', 'Выводы']].map(function (tab) {
+          return button('dict__tab', tab[1] + ' · ' + savedIn(tab[0]).length, function () { view.tab = tab[0]; view.lesson = 'all'; draw(); }, { role: 'tab', 'aria-selected': String(view.tab === tab[0]) });
+        })),
+        select,
+        view.tab === 'glossary' && shown.length ? button('btn btn--ink btn--wide', 'Учить карточками · ' + shown.length, function () { study(shown); }) : null,
+        shown.length ? h('ul', { class: 'dict__list' }, shown.map(row)) : h('p', { class: 'dict__none', text: 'Здесь пока пусто' })
+      ]);
+    }
+
+    function row(item) {
+      var mark = bookmark(true);
+      mark.addEventListener('click', function () {
+        mark.disabled = true;
+        dictChange([], [item]).then(draw).catch(function () { mark.disabled = false; dictToast('Не получилось убрать. Обновите страницу.', false); });
+      });
+      var from = titles[item.lesson] ? h('a', { class: 'dict__from', href: BASE + 'lesson/?id=' + encodeURIComponent(item.lesson), text: titles[item.lesson] + ' →' }) : null;
+      if (from) from.addEventListener('click', function () {
+        try { window.sessionStorage.setItem(JUMP_KEY, itemKey(item)); } catch (e) { /* без подсветки */ }
+      });
+      return h('li', { class: 'dict__row' }, [
+        h('div', {}, [item.b ? h('h2', { class: 'dict__term', text: item.a }) : null, h('p', { class: 'dict__text', text: item.b || item.a }), from]),
+        mark
+      ]);
+    }
+
+    /* Карточки: перевернуть, «Знаю» или «Ещё учу», на телефоне можно смахнуть. */
+    function study(queue) {
+      view.cards = { queue: queue, i: 0, flip: false, known: 0, again: [] };
+      draw();
+      window.scrollTo(0, 0);
+    }
+    function mark(known) {
+      var c = view.cards;
+      if (!c || c.i >= c.queue.length) return;
+      if (known) c.known += 1; else c.again.push(c.queue[c.i]);
+      c.i += 1;
+      c.flip = false;
+      draw();
+    }
+    function close() { view.cards = null; draw(); }
+
+    function cardNodes() {
+      var c = view.cards;
+      var n = c.queue.length;
+      if (c.i >= n) {
+        return [
+          button('linkbtn dict__close', '← Мой словарь', close),
+          h('div', { class: 'cards__sum sticker', role: 'status' }, [
+            h('h1', { class: 'lesson__title', text: 'Круг пройден' }),
+            h('div', { class: 'cards__nums' }, [h('p', {}, [h('strong', { text: String(c.known) }), 'знаю']), h('p', {}, [h('strong', { text: String(c.again.length) }), 'ещё учу'])]),
+            c.again.length ? button('btn btn--ink btn--wide', 'Повторить то, что ещё учу', function () { study(c.again); }) : null,
+            button('btn btn--line btn--wide', 'Пройти всё заново', function () { study(c.queue); })
+          ])
+        ];
+      }
+      var item = c.queue[c.i];
+      var term = item.a;
+      var meaning = item.b || item.a;
+      var front = h('span', { class: 'card3d__side' }, [h('span', { class: view.defFirst ? 'card3d__meaning' : 'card3d__term', text: view.defFirst ? meaning : term }), h('small', { text: 'Нажмите, чтобы перевернуть' })]);
+      var back = h('span', { class: 'card3d__side card3d__side--back' }, [h('span', { class: view.defFirst ? 'card3d__term' : 'card3d__meaning', text: view.defFirst ? term : meaning }), h('small', { text: titles[item.lesson] || '' })]);
+      var card = h('button', { type: 'button', class: 'card3d' + (c.flip ? ' is-flipped' : ''), 'aria-live': 'polite' }, [h('span', { class: 'card3d__inner' }, [front, back])]);
+      var x0 = null;
+      var swiped = false;
+      function faces() { front.setAttribute('aria-hidden', String(c.flip)); back.setAttribute('aria-hidden', String(!c.flip)); }
+      faces();
+      card.addEventListener('pointerdown', function (event) { x0 = event.clientX; swiped = false; });
+      card.addEventListener('pointerup', function (event) {
+        if (x0 === null) return;
+        var dx = event.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 60) { swiped = true; mark(dx > 0); }
+      });
+      card.addEventListener('click', function () {
+        if (swiped) return;
+        c.flip = !c.flip;
+        card.classList.toggle('is-flipped', c.flip);
+        faces();
+      });
+      return [
+        h('div', { class: 'cards__meta' }, [
+          button('linkbtn', '✕ Закрыть', close),
+          h('span', { text: (c.i + 1) + ' из ' + n }),
+          button('linkbtn', 'Сначала: ' + (view.defFirst ? 'определение' : 'термин'), function () { view.defFirst = !view.defFirst; c.flip = false; draw(); })
+        ]),
+        bar(c.i, n, 'Пройдено карточек'),
+        card,
+        h('div', { class: 'cards__two' }, [
+          button('btn btn--line', '← Ещё учу', function () { mark(false); }),
+          button('btn btn--ink', 'Знаю →', function () { mark(true); })
+        ])
+      ];
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (!view.cards || document.querySelector('dialog[open]')) return;
+      if (event.key === 'ArrowLeft') mark(false);
+      else if (event.key === 'ArrowRight') mark(true);
+    });
+    draw();
+  }
+
   /* ---------- Запуск ---------- */
 
   function start() {
@@ -861,6 +1214,7 @@
         else if (page === 'free') renderFree(outline, app);
         else if (page === 'learn') renderLearn(outline, app);
         else if (page === 'lesson') renderLesson(outline, app);
+        else if (page === 'dictionary') renderDictionary(outline, app);
       })
       .catch(function () {
         var message = h('p', { class: 'notfound', text: 'Не удалось загрузить программу курса. Обновите страницу или попробуйте позже.' });

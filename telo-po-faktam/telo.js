@@ -99,20 +99,47 @@
      Результат: {tier} | {error: 'link'} | null (не вошли). */
   function authenticate() {
     var token = new URLSearchParams(location.search).get('t');
-    if (token) {
-      try { history.replaceState(null, '', location.pathname); } catch (e) { /* не страшно */ }
-      return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
-        if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); release(); return { tier: r.body.tier }; }
-        release();
-        return { error: 'link' };
-      }, function (error) { release(); throw error; });
-    }
+    if (!token) return checkSession().then(carried);
+    setToken('');
+    return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
+      release();
+      if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); return carried({ tier: r.body.tier }); }
+      // В адресе могла остаться старая ссылка: если в этом браузере уже вошли, это не ошибка.
+      return checkSession().then(function (auth) { return auth ? carried(auth) : { error: 'link' }; });
+    }, function (error) { release(); throw error; });
+  }
+
+  function checkSession() {
     if (!getSession()) return Promise.resolve(null);
     return api('/api/course/me').then(function (r) {
       if (r.status === 200) { rememberTier(r.body.tier); return { tier: r.body.tier }; }
       if (r.status === 401) { setSession(''); rememberTier(''); }
       return null;
     });
+  }
+
+  /* Telegram открывает ссылки во встроенном браузере. Его кнопка Safari открывает текущий адрес, а вход
+     лежит в памяти встроенного браузера. Поэтому на телефоне в адресе всегда есть свежая одноразовая
+     ссылка: она переносит вход в другой браузер и не занимает ещё одно устройство. */
+  var PHONE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+  function setToken(value) {
+    var url = new URL(location.href);
+    if (value) url.searchParams.set('t', value); else url.searchParams.delete('t');
+    try { history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (e) { /* не страшно */ }
+  }
+
+  function carryLogin() {
+    if (!PHONE || document.hidden || !getSession()) return;
+    api('/api/course/handoff', { method: 'POST' }).then(function (r) {
+      if (r.status === 200 && r.body.token && getSession()) setToken(r.body.token);
+    }).catch(function () { /* адрес останется без ссылки */ });
+  }
+
+  function carried(auth) {
+    if (auth) carryLogin();
+    return auth;
   }
 
   /* ---------- Обезличенная статистика ----------
@@ -1717,6 +1744,12 @@
     }
     var app = document.getElementById('app');
     startTracking(page);
+    if (PHONE) {
+      // ссылка в адресе живёт 15 минут: обновляем, пока страница открыта, и при возвращении к ней
+      document.addEventListener('visibilitychange', carryLogin);
+      window.setInterval(carryLogin, 10 * 60 * 1000);
+      if (page === 'home') carryLogin(); // остальные страницы делают это после проверки входа
+    }
     var covers = fetch(BASE + 'covers/index.json', { cache: 'no-cache' })
       .then(function (response) { return response.ok ? response.json() : []; })
       .then(function (list) { if (Array.isArray(list)) COVERS = list; })

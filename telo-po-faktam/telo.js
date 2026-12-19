@@ -200,6 +200,30 @@
   function writeProgress(ids) {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); } catch (e) { /* хранилище недоступно */ }
   }
+  function markPassed(id) {
+    var ids = readProgress();
+    if (ids.indexOf(id) === -1) { ids.push(id); writeProgress(ids); }
+  }
+
+  /* Урок засчитывается, когда реально проиграно 90% видео: перемотка в конец не считается. */
+  var WATCHED_SHARE = 0.9;
+  function onWatched(video, callback) {
+    var fired = false;
+    function check() {
+      if (fired || !video.duration || !isFinite(video.duration)) return;
+      var seconds = 0;
+      for (var i = 0; i < video.played.length; i++) seconds += video.played.end(i) - video.played.start(i);
+      if (seconds >= video.duration * WATCHED_SHARE) { fired = true; callback(); }
+    }
+    video.addEventListener('timeupdate', check);
+    video.addEventListener('ended', check);
+  }
+
+  /* Значок урока в боковом списке: у пройденного галочка вместо play и замка. */
+  function paintSideIcon(id, fallback) {
+    var old = document.querySelector('.side__list [data-lesson="' + id + '"] svg');
+    if (old) old.replaceWith(icon(readProgress().indexOf(id) !== -1 ? 'check' : fallback));
+  }
 
   function setText(selector, text) {
     var nodes = document.querySelectorAll(selector);
@@ -524,15 +548,17 @@
       opts.action || null,
       opts.telegram ? null : (opts.content ? notesFrom(opts.content, opts.badges) : null)
     ]);
+    var passed = readProgress();
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
       h('ul', { class: 'side__list' }, opts.items.map(function (item) {
         var title = h('span', { text: item.lesson.id + ' ' + item.lesson.title });
+        var isDone = passed.indexOf(item.lesson.id) !== -1;
         if (item.state === 'locked') {
-          return h('li', {}, [lockedLesson(opts.outline, topic.tier, 'side__item', [icon('lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null])]);
+          return h('li', { 'data-lesson': item.lesson.id }, [lockedLesson(opts.outline, topic.tier, 'side__item', [icon(isDone ? 'check' : 'lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null])]);
         }
-        return h('li', {}, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
-          icon(item.state === 'done' ? 'check' : 'play'), title,
+        return h('li', { 'data-lesson': item.lesson.id }, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
+          icon(isDone ? 'check' : 'play'), title,
           lessonTime(item.lesson, 'span', 'side__hint')
         ])]);
       }))
@@ -573,7 +599,10 @@
         footer: cta
       });
       var video = app.querySelector('video.video');
-      if (video) video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?'); });
+      if (video) {
+        onWatched(video, function () { markPassed(lesson.id); paintSideIcon(lesson.id, 'play'); });
+        video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?'); });
+      }
     }
 
     authenticate().then(function (auth) {
@@ -761,24 +790,32 @@
       button.setAttribute('aria-pressed', String(isDone));
       button.textContent = isDone ? 'Урок пройден' : 'Отметить пройденным';
     }
-    button.addEventListener('click', function () {
+    /* После отметки (кнопкой или просмотром) обновляются кнопка, значок в списке и прогресс темы. */
+    function refresh() {
       var ids = readProgress();
-      var at = ids.indexOf(lesson.id);
-      if (at === -1) ids.push(lesson.id); else ids.splice(at, 1);
-      writeProgress(ids);
       paint();
+      paintSideIcon(lesson.id, 'play');
       var count = found.topic.lessons.filter(function (item) { return ids.indexOf(item.id) !== -1; }).length;
       var label = document.querySelector('.topic-progress span');
       if (label) label.textContent = 'Пройдено в теме: ' + count + ' из ' + found.topic.lessons.length;
       var fill = document.querySelector('.topic-progress .bar__fill');
       if (fill) fill.style.width = Math.round(count / found.topic.lessons.length * 100) + '%';
+    }
+    button.addEventListener('click', function () {
+      var ids = readProgress();
+      var at = ids.indexOf(lesson.id);
+      if (at === -1) ids.push(lesson.id); else ids.splice(at, 1);
+      writeProgress(ids);
+      refresh();
     });
     paint();
 
     var items = found.topic.lessons.map(function (item) {
-      return { lesson: item, state: item.id === lesson.id ? 'current' : (done.indexOf(item.id) !== -1 ? 'done' : 'open'), href: BASE + 'lesson/?id=' + encodeURIComponent(item.id) };
+      return { lesson: item, state: item.id === lesson.id ? 'current' : 'open', href: BASE + 'lesson/?id=' + encodeURIComponent(item.id) };
     });
     lessonScreen(app, { outline: outline, lesson: lesson, crumb: crumb, items: items, content: content, action: button, footer: pager });
+    var video = app.querySelector('video.video');
+    if (video) onWatched(video, function () { markPassed(lesson.id); refresh(); });
   }
 
   /* ---------- Запуск ---------- */

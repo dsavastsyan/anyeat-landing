@@ -613,3 +613,5 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
 .loading:not(:last-child) { display: none; }
 .loading svg { width: 56px; height: 56px; animation: loading-spin 1.8s linear infinite; }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
+
+.btn[hidden], .section[hidden] { display: none; }

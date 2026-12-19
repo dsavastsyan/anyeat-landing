@@ -571,7 +571,6 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
 .tour-panel--flow { position: relative; right: auto; bottom: auto; left: auto; width: 100%; margin-top: auto; flex: none; }
 .tour-panel__top { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .tour-panel__step { color: var(--terra); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
-.tour-panel__close { width: 44px; height: 44px; margin: -10px -10px -10px auto; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 28px; line-height: 1; cursor: pointer; }
 .tour-panel__title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
 .tour-panel__bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tour-panel__bottom .btn { margin-left: auto; }

@@ -99,20 +99,22 @@
      Результат: {tier} | {error: 'link'} | null (не вошли). */
   function authenticate() {
     var token = new URLSearchParams(location.search).get('t');
-    if (!token) return checkSession().then(carried);
-    setToken('');
+    if (!token) return checkSession();
+    // Ссылку убираем из адреса только после ответа: пока его нет, кнопка Safari и обновление страницы
+    // должны получить тот же адрес.
     return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
       release();
-      if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); return carried({ tier: r.body.tier }); }
+      setToken('');
+      if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); carry(r.body.handoff); return { tier: r.body.tier }; }
       // В адресе могла остаться старая ссылка: если в этом браузере уже вошли, это не ошибка.
-      return checkSession().then(function (auth) { return auth ? carried(auth) : { error: 'link' }; });
+      return checkSession().then(function (auth) { return auth || { error: 'link' }; });
     }, function (error) { release(); throw error; });
   }
 
   function checkSession() {
     if (!getSession()) return Promise.resolve(null);
     return api('/api/course/me').then(function (r) {
-      if (r.status === 200) { rememberTier(r.body.tier); return { tier: r.body.tier }; }
+      if (r.status === 200) { rememberTier(r.body.tier); carry(r.body.handoff); return { tier: r.body.tier }; }
       if (r.status === 401) { setSession(''); rememberTier(''); }
       return null;
     });
@@ -133,14 +135,11 @@
   function carryLogin() {
     if (!PHONE || document.hidden || !getSession()) return;
     api('/api/course/handoff', { method: 'POST' }).then(function (r) {
-      if (r.status === 200 && r.body.token && getSession()) setToken(r.body.token);
+      if (r.status === 200 && getSession()) carry(r.body.token);
     }).catch(function () { /* адрес останется без ссылки */ });
   }
 
-  function carried(auth) {
-    if (auth) carryLogin();
-    return auth;
-  }
+  function carry(token) { if (PHONE && token) setToken(token); }
 
   /* ---------- Обезличенная статистика ----------
      Уходит только «что произошло»: название события и значение из закрытого списка (course-bot,
@@ -1354,8 +1353,8 @@
   function loginScreen(app, kind) {
     track('login_screen', kind);
     var copy = {
-      login: ['Вход в кабинет', 'Кабинет открывается по ссылке из Telegram-бота курса. Откройте бота, нажмите «Открыть курс на сайте», и вы попадёте сюда уже со своим тарифом.'],
-      link: ['Ссылка устарела', 'Ссылка для входа одноразовая и действует 15 минут. Откройте бота и нажмите «Открыть курс на сайте» ещё раз.'],
+      login: ['Вход в кабинет', 'Кабинет открывается по ссылке из Telegram-бота курса. Откройте бота, нажмите Start и «Открыть курс на сайте» под новым сообщением: вы попадёте сюда уже со своим тарифом.'],
+      link: ['Ссылка устарела', 'Ссылка для входа одноразовая и действует 15 минут. Откройте бота, нажмите Start и «Открыть курс на сайте» под новым сообщением.'],
       none: ['Тариф не оформлен', 'У этого аккаунта пока нет доступа к платным урокам. Оформить тариф можно в Telegram-боте курса.']
     }[kind] || [];
     app.appendChild(h('div', { class: 'page-top' }, [backLink(BASE, 'К описанию курса')]));
@@ -1746,6 +1745,7 @@
     if (PHONE) {
       // ссылка в адресе живёт 15 минут: обновляем, пока страница открыта, и при возвращении к ней
       document.addEventListener('visibilitychange', carryLogin);
+      window.addEventListener('pageshow', function (event) { if (event.persisted) carryLogin(); }); // «назад»
       window.setInterval(carryLogin, 10 * 60 * 1000);
       if (page === 'home') carryLogin(); // остальные страницы делают это после проверки входа
     }

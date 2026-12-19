@@ -607,3 +607,9 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
   .tour-panel { gap: 6px; padding: 10px 14px; font-size: 14px; line-height: 1.4; }
   .tour-panel__title { font-size: 16px; }
 }
+
+/* Пока страница пустая: крутящаяся шестерёнка. Прячется сама, как только после неё что-то добавили. */
+.loading { display: grid; justify-items: center; gap: 16px; padding: 96px 0; color: var(--ink-soft); font-size: 18px; }
+.loading:not(:last-child) { display: none; }
+.loading svg { width: 56px; height: 56px; animation: loading-spin 1.8s linear infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }

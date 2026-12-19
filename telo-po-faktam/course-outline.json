@@ -1822,6 +1822,9 @@
           "id": "30.1",
           "title": "Роль инсулина в поступлении глюкозы в мышцы",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1855,6 +1858,9 @@
           "id": "30.4",
           "title": "Профилактика диабета 2-го типа у людей с высоким риском",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1942,6 +1948,9 @@
           "id": "32.2",
           "title": "Саркопения и повседневная активность",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1984,6 +1993,9 @@
           "id": "33.2",
           "title": "Адаптация костей к механической нагрузке",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1993,6 +2005,9 @@
           "id": "33.3",
           "title": "Роль физической активности в снижении риска переломов",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2011,6 +2026,9 @@
           "id": "34.1",
           "title": "Кровоток головного мозга при физической нагрузке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2032,6 +2050,9 @@
           "id": "34.3",
           "title": "Физическая активность при болезни Паркинсона",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2062,6 +2083,9 @@
           "id": "35.2",
           "title": "Физическая активность при тревоге и стрессе",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2092,6 +2116,9 @@
           "id": "36.1",
           "title": "Определение цели и исходного уровня подготовки",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2113,6 +2140,9 @@
           "id": "36.3",
           "title": "Выбор начального объёма и интенсивности нагрузки",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,

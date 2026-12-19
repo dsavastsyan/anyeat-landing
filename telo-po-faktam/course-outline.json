@@ -1765,6 +1765,9 @@
           "id": "29.1",
           "title": "Развитие атеросклероза и ишемической болезни сердца",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1774,6 +1777,9 @@
           "id": "29.2",
           "title": "Липидные показатели и сердечно-сосудистый риск",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1783,6 +1789,9 @@
           "id": "29.3",
           "title": "Влияние физической активности на артериальное давление",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1792,6 +1801,9 @@
           "id": "29.4",
           "title": "Оценка сердечно-сосудистого риска",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1819,6 +1831,9 @@
           "id": "30.2",
           "title": "Анализы для диагностики преддиабета и диабета",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1828,6 +1843,9 @@
           "id": "30.3",
           "title": "Влияние одной тренировки и регулярной активности на уровень глюкозы",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1855,6 +1873,9 @@
           "id": "31.1",
           "title": "Физическая активность и риск разных видов рака",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1864,6 +1885,9 @@
           "id": "31.2",
           "title": "Предполагаемые механизмы связи активности с риском рака",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1873,6 +1897,9 @@
           "id": "31.3",
           "title": "Физическая активность после онкологического диагноза",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1882,6 +1909,9 @@
           "id": "31.4",
           "title": "Физическая активность при усталости во время лечения",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1900,6 +1930,9 @@
           "id": "32.1",
           "title": "Возрастные изменения физических возможностей",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1918,6 +1951,9 @@
           "id": "32.3",
           "title": "Сила, выносливость и равновесие в пожилом возрасте",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1936,6 +1972,9 @@
           "id": "33.1",
           "title": "Остеопороз и риск переломов",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1981,6 +2020,9 @@
           "id": "34.2",
           "title": "Физическая активность и риск деменции",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2008,6 +2050,9 @@
           "id": "35.1",
           "title": "Физическая активность и симптомы депрессии",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2026,6 +2071,9 @@
           "id": "35.3",
           "title": "Физическая активность как часть помощи при депрессии и тревоге",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2053,6 +2101,9 @@
           "id": "36.2",
           "title": "Сочетание разных видов физической активности",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -2071,6 +2122,9 @@
           "id": "36.4",
           "title": "Оценка результатов и корректировка программы",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,

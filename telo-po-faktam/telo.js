@@ -231,7 +231,7 @@
     try { host = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* не адрес */ }
     // Ссылки из профилей несут метку ?from=: по адресу перехода TikTok и Rutube не отличить.
     var from = new URLSearchParams(location.search).get('from') || '';
-    track('referrer', /^(youtube|tiktok|vk|rutube)$/.test(from) ? from : !host ? 'direct' : /(^|\.)anyeat\.ru$/.test(host) ? 'site'
+    track('referrer', /^(instagram|youtube|tiktok|vk|rutube)$/.test(from) ? from : !host ? 'direct' : /(^|\.)anyeat\.ru$/.test(host) ? 'site'
       : /instagram/.test(host) ? 'instagram' : /(^|\.)t\.me$|telegram/.test(host) ? 'telegram'
       : /youtube|youtu\.be/.test(host) ? 'youtube' : /(^|\.)vk\.(com|ru)$/.test(host) ? 'vk'
       : /google|yandex|ya\.ru|bing|duckduckgo/.test(host) ? 'search' : 'other');

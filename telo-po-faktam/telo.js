@@ -153,11 +153,12 @@
 
   function lessonTime(lesson, tag, cls, suffix) {
     var parts = TIME_PARTS.filter(function (part) { return lesson.time && lesson.time[part[0]]; });
-    if (!parts.length) return lesson.duration ? h(tag, { class: cls, text: lesson.duration + (suffix || '') }) : null;
+    var done = suffix ? h('span', { class: 'times__done' }, [icon('check'), 'пройден']) : null;
+    if (!parts.length) return lesson.duration || done ? h(tag, { class: cls + ' times' }, [lesson.duration ? h('span', { text: lesson.duration }) : null, done]) : null;
     return h(tag, { class: cls + ' times' }, parts.map(function (part) {
       var text = lesson.time[part[0]] + ' мин';
       return h('span', { class: 'times__item', role: 'img', title: part[2], 'aria-label': part[2] + ': ' + text }, [icon(part[1]), text]);
-    }).concat(suffix ? [h('span', { text: suffix.replace(/^ · /, '') })] : []));
+    }).concat(done ? [done] : []));
   }
 
   function lessonsWord(n) { return n + ' ' + plural(n, 'урок', 'урока', 'уроков'); }
@@ -902,10 +903,10 @@
             if (!included) {
               return h('li', {}, [lockedLesson(outline, topic.tier, 'learn-lesson', [icon('lock'), h('span', { text: lesson.id + ' ' + lesson.title }), h('span', { class: 'learn-lesson__hint', text: 'с тарифом «' + TIER_LABEL[topic.tier] + '»' })])]);
             }
-            return h('li', {}, [h('a', { class: 'learn-lesson', href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
+            return h('li', {}, [h('a', { class: 'learn-lesson' + (isDone ? ' is-done' : ''), href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
               icon(isDone ? 'check' : 'play'),
               h('span', { text: lesson.id + ' ' + lesson.title }),
-              lessonTime(lesson, 'span', 'learn-lesson__hint', isDone ? ' · пройден' : '')
+              lessonTime(lesson, 'span', 'learn-lesson__hint', isDone)
             ])]);
           })));
         }

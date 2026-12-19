@@ -10,6 +10,7 @@
   --terra-dark: #8f3a33;
   --mustard: #c9a24b;
   --mint: #cfd8d0;
+  --done: #2b7a4b;
   --white: #ffffff;
   --line: rgba(34, 47, 51, 0.16);
   --shadow: 0 12px 26px rgba(34, 47, 51, 0.14), 0 2px 5px rgba(34, 47, 51, 0.08);
@@ -313,6 +314,9 @@ a.side__item:hover { background: var(--paper); }
 .times { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-weight: 500; }
 .times__item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .times .times__item svg { width: 1.1em; height: 1.1em; margin: 0; }
+.times__done { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--done); font-weight: 700; }
+.times .times__done svg { width: 1.1em; height: 1.1em; margin: 0; }
+.learn-lesson.is-done > svg { color: var(--done); }
 .bar { height: 12px; overflow: hidden; border-radius: 999px; background: rgba(34, 47, 51, 0.14); }
 .bar__fill { display: block; height: 100%; border-radius: 999px; background: var(--ink); transition: width .3s ease; }
 .topic-progress { display: grid; gap: 6px; min-width: 240px; font-size: 16px; font-weight: 600; }

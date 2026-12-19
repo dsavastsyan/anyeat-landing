@@ -575,6 +575,9 @@
           "id": "11.1",
           "title": "Поступление жирных кислот из жировой ткани в мышцы",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -584,6 +587,9 @@
           "id": "11.2",
           "title": "Внутримышечные запасы жира",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -593,6 +599,9 @@
           "id": "11.3",
           "title": "Источники жирных кислот при длительной нагрузке",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -662,6 +671,9 @@
           "id": "13.1",
           "title": "Строение мышечного волокна и механизм сокращения",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -671,6 +683,9 @@
           "id": "13.2",
           "title": "Регуляция силы мышечного сокращения",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -680,6 +695,9 @@
           "id": "13.3",
           "title": "Типы мышечных волокон и их функции",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -689,6 +707,9 @@
           "id": "13.4",
           "title": "Сокращение мышцы при подъёме, удержании и опускании веса",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -707,6 +728,9 @@
           "id": "14.1",
           "title": "Путь кислорода от лёгких к мышечной клетке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -716,6 +740,9 @@
           "id": "14.2",
           "title": "Отдача кислорода гемоглобином в тканях",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -725,6 +752,9 @@
           "id": "14.3",
           "title": "Образование углекислого газа и регуляция дыхания",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -734,6 +764,9 @@
           "id": "14.4",
           "title": "Задержка дыхания при силовом усилии",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -743,6 +776,9 @@
           "id": "14.5",
           "title": "Сужение бронхов, вызванное физической нагрузкой",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -761,6 +797,9 @@
           "id": "15.1",
           "title": "Изменение работы сердца при физической нагрузке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -770,6 +809,9 @@
           "id": "15.2",
           "title": "Перераспределение кровотока к работающим мышцам",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -779,6 +821,9 @@
           "id": "15.3",
           "title": "Использование доставленного кровью кислорода в мышцах",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -788,6 +833,9 @@
           "id": "15.4",
           "title": "Адаптация сердца к регулярным тренировкам",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -806,6 +854,9 @@
           "id": "16.1",
           "title": "Гормоны как сигналы между органами",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -815,6 +866,9 @@
           "id": "16.2",
           "title": "Гормональная регуляция уровня глюкозы при нагрузке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -824,6 +878,9 @@
           "id": "16.3",
           "title": "Адреналин и норадреналин при физической нагрузке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -833,6 +890,9 @@
           "id": "16.4",
           "title": "Чувствительность мышц к инсулину после нагрузки",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -842,6 +902,9 @@
           "id": "16.5",
           "title": "Гормон роста и кортизол после тренировки",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1255,6 +1318,9 @@
           "id": "22.1",
           "title": "Определение мышечного утомления",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1264,6 +1330,9 @@
           "id": "22.2",
           "title": "Причины утомления при коротком интенсивном усилии",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1273,6 +1342,9 @@
           "id": "22.3",
           "title": "Причины утомления при длительной нагрузке",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1282,6 +1354,9 @@
           "id": "22.4",
           "title": "Взаимодействие причин утомления",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1365,6 +1440,9 @@
           "id": "24.1",
           "title": "Влияние анаболических стероидов на мышечную массу",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1374,6 +1452,9 @@
           "id": "24.2",
           "title": "Побочные эффекты анаболических стероидов",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1383,6 +1464,9 @@
           "id": "24.3",
           "title": "Результаты исследований гормона роста как допинга",
           "duration": null,
+          "time": {
+            "video": 6
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1392,6 +1476,9 @@
           "id": "24.4",
           "title": "Запрещённые вещества и реклама средств для повышения уровня гормонов",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1410,6 +1497,9 @@
           "id": "25.1",
           "title": "Перенос кислорода кровью",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1419,6 +1509,9 @@
           "id": "25.2",
           "title": "Влияние эритропоэтина и переливания крови на доставку кислорода",
           "duration": null,
+          "time": {
+            "video": 4
+          },
           "study": 0,
           "objective": null,
           "free": false,
@@ -1428,6 +1521,9 @@
           "id": "25.3",
           "title": "Высотная адаптация и кровяной допинг: различия",
           "duration": null,
+          "time": {
+            "video": 5
+          },
           "study": 0,
           "objective": null,
           "free": false,

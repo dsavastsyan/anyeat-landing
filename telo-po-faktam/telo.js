@@ -706,10 +706,10 @@
         var included = tierIncluded(topic.tier, TIER);
         var n = topic.lessons.length;
         var doneInTopic = topic.lessons.filter(function (lesson) { return done.indexOf(lesson.id) !== -1; }).length;
-        var meta = h('div', { class: 'topic__meta' }, n > 0
-          ? [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(sumDurations(topic.lessons).mid) }), h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]
-          : [h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]);
-        var head = h('div', { class: 'topic__body' }, [h('h3', { class: 'topic__title', text: topic.title }), meta]);
+        var title = h('h3', { class: 'topic__title' }, [topic.title + '\u2002', h('span', { class: 'tag tag--line tag--' + topic.tier, text: TIER_LABEL[topic.tier] })]);
+        var head = h('div', { class: 'topic__body' }, [title, n > 0
+          ? h('div', { class: 'topic__meta' }, [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) }), h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: approx(sumDurations(topic.lessons).mid) })])
+          : null]);
         if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
         var children = [cover(topic), head];
         if (n > 0) {

@@ -535,9 +535,8 @@ fieldset legend span, .waitlist__form small { color: var(--ink); font-weight: 40
   .float--protein { bottom: 14%; }
 }
 @media (max-width: 560px) {
-  .hero__actions > .store-button, .store-split { flex: 1 1 100%; }
+  .hero__actions > .store-button { flex: 1 1 100%; }
   .store-button { justify-content: center; }
-  .store-split .store-button { flex: 1; }
   .hero__actions { width: 100%; }
   .float--scan, .float--protein, .float--goal { display: none; }
   .float--dish { left: 3%; top: 2%; }
@@ -549,25 +548,9 @@ fieldset legend span, .waitlist__form small { color: var(--ink); font-weight: 40
   .stage__photo, .float { transition: none; }
 }
 
-/* ---- Download button: split with install help (Android APK) ---- */
-.store-split { display: inline-flex; align-items: stretch; }
-.store-split .store-button { border-right-width: 0; border-radius: 16px 0 0 16px; }
-.store-split__toggle { display: grid; place-items: center; width: 46px; border: 1.5px solid var(--ink); border-radius: 0 16px 16px 0; background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .2s ease; }
-.store-split__toggle:hover { background: var(--cream-tint); }
-.store-split__toggle svg { transition: transform .3s ease; }
-.store-split__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-.apk-help { display: grid; grid-template-rows: 0fr; width: min(560px, 100%); margin: 0 auto; transition: grid-template-rows .4s ease; }
-.apk-help.is-open { grid-template-rows: 1fr; }
-.apk-help__inner { min-height: 0; overflow: hidden; }
-.apk-help__card { margin: 6px 0 14px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--white); box-shadow: 0 16px 36px rgb(var(--ink-rgb) / .09); text-align: left; }
-.apk-help__title { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
 .steps { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps li { position: relative; padding-left: 38px; font-size: 14.5px; line-height: 1.45; counter-increment: step; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--coral-dark); color: var(--white); font-size: 12px; font-weight: 600; }
-.apk-help__note { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
-.apk-help__note a { color: var(--coral-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.apk-help__soon { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--cream-tint); color: var(--coral-dark); font-size: 13px; font-weight: 600; }
-.apk-help__soon[hidden] { display: none; }
 
 /* ---- Beta strip: three points in one slim band ---- */
 .beta { padding-block: 72px 0; }
@@ -679,5 +662,5 @@ fieldset legend span, .waitlist__form small { color: var(--ink); font-weight: 40
 }
 @media (prefers-reduced-motion: reduce) {
   .scanscreen__laser { animation: none; top: 50%; }
-  .phone-crop, .gallery__track img, .apk-help { transition: none; }
+  .phone-crop, .gallery__track img { transition: none; }
 }

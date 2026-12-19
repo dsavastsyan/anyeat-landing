@@ -2,8 +2,8 @@
   'use strict';
 
   // Ссылки на скачивание. Пустая ссылка: кнопка показывает подсказку «скоро».
-  // appstore: страница AnyEat в App Store; apk: постоянный адрес самой новой версии (см. README).
-  var LINKS = { appstore: 'https://apps.apple.com/ru/app/id6799767816', apk: '/downloads/AnyEat.apk' };
+  // appstore и rustore: страницы AnyEat в магазинах.
+  var LINKS = { appstore: 'https://apps.apple.com/ru/app/id6799767816', rustore: 'https://www.rustore.ru/catalog/app/ru.restaurantsecret.android' };
 
   var API = 'https://pd.restaurantsecret.ru/api';
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,38 +25,17 @@
     });
   }
 
-  // --- Кнопки скачивания и раскрытие инструкции для APK -------------------
-  var help = document.getElementById('apk-help');
-  var toggle = document.querySelector('.store-split__toggle');
-  var soon = document.querySelector('[data-apk-soon]');
-
-  function setHelp(open) {
-    if (!help || !toggle) return;
-    help.classList.toggle('is-open', open);
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) help.removeAttribute('inert'); else help.setAttribute('inert', '');
-  }
-  if (toggle) toggle.addEventListener('click', function () { setHelp(!help.classList.contains('is-open')); });
-
+  // --- Кнопки скачивания --------------------------------------------------
   document.querySelectorAll('[data-store-link]').forEach(function (link) {
-    var kind = link.getAttribute('data-store-link');
-    var url = LINKS[kind];
+    var url = LINKS[link.getAttribute('data-store-link')];
     if (url) {
       link.setAttribute('href', url);
-      if (kind === 'appstore') { link.setAttribute('rel', 'noopener'); link.removeAttribute('download'); }
-      // APK: скачивание начинается по ссылке, а инструкция раскрывается рядом.
-      if (kind === 'apk') link.addEventListener('click', function () { setHelp(true); });
+      link.setAttribute('rel', 'noopener');
       return;
     }
-    link.removeAttribute('download');
     link.setAttribute('aria-disabled', 'true');
     link.addEventListener('click', function (event) {
       event.preventDefault();
-      if (kind === 'apk') {
-        setHelp(true);
-        if (soon) soon.hidden = false;
-        return;
-      }
       link.classList.add('is-soon');
       window.setTimeout(function () { link.classList.remove('is-soon'); }, 1800);
     });

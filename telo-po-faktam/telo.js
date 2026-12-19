@@ -102,9 +102,10 @@
     if (token) {
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* не страшно */ }
       return api('/api/course/login', { method: 'POST', body: { token: token } }).then(function (r) {
-        if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); return { tier: r.body.tier }; }
+        if (r.status === 200 && r.body.session) { setSession(r.body.session); rememberTier(r.body.tier); release(); return { tier: r.body.tier }; }
+        release();
         return { error: 'link' };
-      });
+      }, function (error) { release(); throw error; });
     }
     if (!getSession()) return Promise.resolve(null);
     return api('/api/course/me').then(function (r) {
@@ -112,6 +113,220 @@
       if (r.status === 401) { setSession(''); rememberTier(''); }
       return null;
     });
+  }
+
+  /* ---------- Обезличенная статистика ----------
+     Уходит только «что произошло»: название события и значение из закрытого списка (course-bot,
+     analytics.py). Ни номера посетителя, ни cookie. Чтобы считать людей, а не нажатия, браузер сам
+     помнит у себя, что он уже отмечал сегодня, и отправляет только признак 0 или 1.
+     ?notrack=1 выключает статистику в этом браузере (для своих заходов), ?notrack=0 включает. */
+  var STATS_KEY = 'telo_course_stats_v1';
+  var NOTRACK_KEY = 'telo_course_notrack';
+  var queue = [];
+  var flushTimer = null;
+  // Пока идёт вход по ссылке из бота, события ждут: по сессии сервер узнаёт тариф и свои заходы.
+  var holding = /[?&]t=/.test(location.search);
+
+  var notrack = (function () {
+    try {
+      var asked = new URLSearchParams(location.search).get('notrack');
+      if (asked === '1') window.localStorage.setItem(NOTRACK_KEY, '1');
+      if (asked === '0') window.localStorage.removeItem(NOTRACK_KEY);
+      return window.localStorage.getItem(NOTRACK_KEY) === '1' || navigator.webdriver === true;
+    } catch (e) { return false; }
+  })();
+
+  function moscowDay() { return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); }
+  function readTally() {
+    var state = null;
+    try { state = JSON.parse(window.localStorage.getItem(STATS_KEY)); } catch (e) { /* начнём заново */ }
+    if (!state || typeof state !== 'object') state = {};
+    var today = moscowDay();
+    if (state.day !== today) { state.day = today; state.seen = {}; }
+    if (!state.first) state.first = today;
+    return state;
+  }
+  function writeTally(state) {
+    try { window.localStorage.setItem(STATS_KEY, JSON.stringify(state)); } catch (e) { /* хранилище недоступно */ }
+  }
+
+  function track(name, detail) {
+    if (notrack) return;
+    detail = detail === undefined ? '' : String(detail);
+    var state = readTally();
+    var key = name + '|' + detail;
+    queue.push({ n: name, d: detail, u: state.seen[key] ? 0 : 1, a: state.seen[name] ? 0 : 1 });
+    state.seen[key] = state.seen[name] = 1;
+    writeTally(state);
+    if (!flushTimer) flushTimer = setTimeout(flush, 800);
+  }
+
+  /* text/plain и keepalive: запрос уходит без предварительной проверки CORS и переживает уход со страницы. */
+  function flush() {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+    if (holding || !queue.length) return;
+    var body = JSON.stringify({ s: getSession(), e: queue.splice(0, 50) });
+    try {
+      fetch(API_URL + '/api/course/event', { method: 'POST', body: body, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=UTF-8' } })
+        .catch(function () { /* статистика не должна мешать странице */ });
+    } catch (e) { /* тоже */ }
+    if (queue.length) flushTimer = setTimeout(flush, 800);
+  }
+  function release() { holding = false; flush(); }
+
+  function pageName() { return document.body.getAttribute('data-page') || ''; }
+
+  /* Заход: откуда пришли и когда были в прошлый раз. Один раз на вкладку. */
+  function trackVisit() {
+    try {
+      if (window.sessionStorage.getItem(STATS_KEY)) return;
+      window.sessionStorage.setItem(STATS_KEY, '1');
+    } catch (e) { return; }
+    var state = readTally();
+    var days = state.last ? Math.round((Date.parse(state.day) - Date.parse(state.last)) / 86400000) : null;
+    state.last = state.day;
+    writeTally(state);
+    track('visit', days === null ? 'new' : days <= 0 ? 'same_day' : days === 1 ? 'after_1d' : days <= 7 ? 'after_2_7d' : 'after_8d');
+    var host = '';
+    try { host = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* не адрес */ }
+    track('referrer', !host ? 'direct' : /(^|\.)anyeat\.ru$/.test(host) ? 'site'
+      : /instagram/.test(host) ? 'instagram' : /(^|\.)t\.me$|telegram/.test(host) ? 'telegram'
+      : /youtube|youtu\.be/.test(host) ? 'youtube' : /(^|\.)vk\.(com|ru)$/.test(host) ? 'vk'
+      : /google|yandex|ya\.ru|bing|duckduckgo/.test(host) ? 'search' : 'other');
+  }
+
+  /* Сколько пробыли: считаем только время, пока вкладка на экране. lesson: id урока на его странице. */
+  var lessonOnScreen = '';
+  function trackTime(page) {
+    var seconds = 0;
+    var marks = { 10: '10s', 30: '30s', 60: '1m', 180: '3m', 600: '10m' };
+    var timer = setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      seconds += 5;
+      if (marks[seconds]) {
+        track('time', page + ':' + marks[seconds]);
+        if (lessonOnScreen) track('lesson_time', lessonOnScreen + ':' + marks[seconds]);
+      }
+      if (seconds >= 600) clearInterval(timer);
+    }, 5000);
+  }
+
+  function trackScroll(page) {
+    var reached = 0;
+    window.addEventListener('scroll', function () {
+      var full = document.documentElement.scrollHeight;
+      if (full <= window.innerHeight) return;
+      var share = (window.scrollY + window.innerHeight) / full * 100;
+      [25, 50, 75, 100].forEach(function (mark) {
+        if (mark > reached && share >= mark - 1) { reached = mark; track('scroll', page + ':' + mark); }
+      });
+    }, { passive: true });
+  }
+
+  /* До каких блоков главной дошли. */
+  function trackSections() {
+    if (typeof IntersectionObserver === 'undefined') return;
+    var names = { 'hero-title': 'hero', 'free-title': 'free', 'program-title': 'program', 'tariffs-title': 'tariffs', 'audience-title': 'audience', 'faq-title': 'faq' };
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        track('section', names[entry.target.getAttribute('aria-labelledby')]);
+      });
+    }, { rootMargin: '0px 0px -30% 0px' });
+    [].forEach.call(document.querySelectorAll('section[aria-labelledby]'), function (node) {
+      if (names[node.getAttribute('aria-labelledby')]) observer.observe(node);
+    });
+  }
+
+  /* Нажатия на кнопки тарифов ведут в бота: вместе с ними считаем, видел ли посетитель пробное видео
+     и первый ли это его день на сайте (отдельными счётчиками, друг с другом они не связаны). */
+  function trackBuy(place, tier) {
+    var state = readTally();
+    track('buy_click', place + ':' + tier);
+    track('buy_click_video', !state.free ? 'none' : state.free >= 90 ? 'full' : 'part');
+    track('buy_click_visit', state.first === state.day ? 'first' : 'return');
+  }
+
+  function linkName(link) {
+    var href = link.getAttribute('href') || '';
+    if (link.closest('.notes__p')) return 'source';
+    if (href.indexOf('/oferta/') !== -1) return 'oferta';
+    if (href.indexOf('#feedback') !== -1) return 'feedback';
+    if (href.indexOf('restaurantsecret.ru/support') !== -1) return 'support';
+    if (href.indexOf('/privacy') !== -1) return 'privacy';
+    if (href.indexOf('#program') !== -1) return 'program';
+    if (href === 'https://restaurantsecret.ru') return 'rs';
+    if (link.classList.contains('ae-wordmark')) return 'app';
+    return '';
+  }
+
+  /* Ссылки и раскрывающиеся блоки ловим в одном месте. */
+  function onClick(event) {
+    var target = event.target.closest ? event.target.closest('a[href], summary') : null;
+    if (!target) return;
+    if (target.tagName === 'SUMMARY') {
+      var box = target.parentNode;
+      if (box.open) return; // это закрытие
+      if (box.classList.contains('faq__item')) track('faq', box.getAttribute('data-faq'));
+      else if (box.classList.contains('part')) track('part_open', box.getAttribute('data-part'));
+      else if (box.classList.contains('fold')) track('fold', box.getAttribute('data-lesson') + ':' + box.getAttribute('data-kind'));
+      else if (box.hasAttribute('data-topic')) track('topic_open', box.getAttribute('data-topic'));
+      return;
+    }
+    var href = target.getAttribute('href');
+    var bot = BOT_URL && href.indexOf(BOT_URL) === 0 ? (href.split('?start=')[1] || '') : '';
+    var file = /\/api\/course\/media\/([0-9.]+)\/(short|pdf)/.exec(href);
+    var freePlace = target.closest('.ae-top') ? 'header' : target.closest('#hero-actions') ? 'hero'
+      : target.closest('.free__text') ? 'block' : target.classList.contains('player') ? 'player'
+      : target.classList.contains('topic__free') ? 'program' : pageName() === 'free' && bot === 'free' ? 'player' : '';
+    if (TIER_RANK[bot] !== undefined) trackBuy(target.closest('.offer') ? 'offer' : target.closest('.sheet') ? 'dictionary' : 'card', bot);
+    else if (bot.indexOf('gift_') === 0) track('gift_click', bot.slice(5));
+    else if (freePlace && (bot === 'free' || /\/free\/$/.test(href))) track('free_click', freePlace);
+    else if (file) track('pdf', file[1] + ':' + (file[2] === 'short' ? 'short' : 'full'));
+    else if (target.closest('.cta') && /#tariffs$/.test(href)) track('tariffs_anchor', 'lesson_end');
+    else if (href === '#tariffs' && (target.id === 'sticky' || target.closest('#hero-actions'))) track('tariffs_anchor', target.id === 'sticky' ? 'sticky' : 'hero');
+    else if (target.classList.contains('pager__link')) track('pager', target.getAttribute('rel'));
+    else if (linkName(target)) track('link', linkName(target));
+    flush(); // ссылка может увести со страницы
+  }
+
+  /* Досмотр видео по реально проигранным секундам, перемотка не в счёт. */
+  function watchVideo(video, lesson, free) {
+    var started = false;
+    var reached = 0;
+    video.addEventListener('play', function () { if (!started) { started = true; track('video_play', lesson); } });
+    function check() {
+      if (!video.duration || !isFinite(video.duration)) return;
+      var seconds = 0;
+      for (var i = 0; i < video.played.length; i++) seconds += video.played.end(i) - video.played.start(i);
+      var share = seconds / video.duration * 100;
+      [25, 50, 75, 90, 100].forEach(function (mark) {
+        if (mark <= reached || share < (mark === 100 ? 98 : mark)) return;
+        reached = mark;
+        track('video', lesson + ':' + mark);
+        if (free) { var state = readTally(); if (!(state.free >= mark)) { state.free = mark; writeTally(state); } }
+      });
+    }
+    video.addEventListener('timeupdate', check);
+    video.addEventListener('ended', check);
+    video.addEventListener('error', function () { track('video_error', lesson); });
+    video.addEventListener('ratechange', function () { track('video_speed', video.playbackRate); });
+    function full() { track('video_fullscreen', lesson); }
+    video.addEventListener('webkitbeginfullscreen', full);
+    video.addEventListener('fullscreenchange', function () { if (document.fullscreenElement === video) full(); });
+  }
+
+  function startTracking(page) {
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('error', function () { track('site_error', page); });
+    track('page', page);
+    trackVisit();
+    trackTime(page);
+    trackScroll(page);
   }
 
   function tierIncluded(topicTier, userTier) {
@@ -322,12 +537,15 @@
   /* Окно тарифов: после досмотра пробного урока и по клику на закрытый урок. Оплата только в боте,
      кнопка ведёт туда. need: тариф закрытого урока; купившим показывается доплата.
      gift: то же окно в режиме «Подарить курс другу»: все тарифы по полной цене, кнопки ведут в бот за открыткой. */
-  function openTariffs(outline, need, title, gift) {
+  function openTariffs(outline, need, title, gift, from) {
     var owned = gift ? null : TIER_CARDS.filter(function (tier) { return tier.id === TIER; })[0];
     var offers = gift ? TIER_CARDS : TIER_CARDS.filter(function (tier) {
       return (!need || TIER_RANK[tier.id] >= TIER_RANK[need]) && (!owned || TIER_RANK[tier.id] > TIER_RANK[owned.id]);
     });
     if (!offers.length || document.querySelector('.offer')) return;
+    var reason = gift ? 'gift' : from || (document.querySelector('.locked') ? 'page' : 'lock');
+    var chosen = false;
+    track('offer_shown', reason);
     var close = h('button', { type: 'button', class: 'offer__close', 'aria-label': 'Закрыть', text: '×' });
     var swap = h('button', { type: 'button', class: 'offer__gift' }, gift ? ['← Купить для себя'] : [giftIcon(), 'Подарить курс другу']);
     var dialog = h('dialog', { class: 'offer', tabindex: '-1', 'aria-labelledby': 'offer-title' }, [
@@ -350,22 +568,29 @@
       }))
     ]);
     close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (event) { if (event.target.closest('a[href]')) chosen = true; });
     swap.addEventListener('click', function () {
+      chosen = true; // не отказ, а переход между «себе» и «в подарок»
+      if (!gift) track('gift_window', 'offer');
       dialog.close();
       dialog.remove();
-      openTariffs(outline, need, title, !gift);
+      openTariffs(outline, need, title, !gift, from);
     });
     dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', function () { dialog.remove(); });
+    dialog.addEventListener('close', function () { if (!chosen) track('offer_closed', reason); dialog.remove(); });
     document.body.appendChild(dialog);
     dialog.showModal();
     dialog.focus(); // без рамки фокуса на крестике при открытии
   }
 
   /* Закрытый урок: кнопка вместо неактивной строки, открывает окно тарифов. */
-  function lockedLesson(outline, tier, cls, children) {
+  function lockedLesson(outline, tier, cls, children, what) {
     var button = h('button', { type: 'button', class: cls + ' is-locked' }, children);
-    button.addEventListener('click', function () { openTariffs(outline, tier, 'Урок открывается с тарифом «' + TIER_LABEL[tier] + '»'); });
+    button.addEventListener('click', function () {
+      track('locked_click', tier);
+      track('locked_item', what);
+      openTariffs(outline, tier, 'Урок открывается с тарифом «' + TIER_LABEL[tier] + '»');
+    });
     return button;
   }
 
@@ -490,6 +715,7 @@
     var card = TIER_CARDS[2];
     var owned = TIER_CARDS.filter(function (tier) { return tier.id === TIER; })[0];
     var close = h('button', { type: 'button', class: 'btn btn--line btn--wide', text: 'Не сейчас' });
+    track('sheet_shown');
     var dialog = h('dialog', { class: 'sheet', tabindex: '-1', 'aria-labelledby': 'sheet-title' }, [
       h('h2', { class: 'sheet__title', id: 'sheet-title', text: 'Свой словарь есть в тарифе «Максимум»' }),
       h('p', { text: 'Сохраняйте термины и выводы из любого урока и учите термины карточками.' }),
@@ -497,8 +723,12 @@
       close
     ]);
     close.addEventListener('click', function () { dialog.close(); });
-    dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', function () { dialog.remove(); });
+    var chosen = false;
+    dialog.addEventListener('click', function (event) {
+      if (event.target.closest('a[href]')) chosen = true;
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', function () { if (!chosen) track('sheet_closed'); dialog.remove(); });
     document.body.appendChild(dialog);
     dialog.showModal();
     dialog.focus();
@@ -510,6 +740,7 @@
     var count = h('b', { class: 'mine__count' });
     var button = locked ? h('button', { type: 'button', class: 'mine' }, ['Мой словарь'])
       : h('a', { class: 'mine', href: BASE + 'dictionary/' }, ['Мой словарь', count]);
+    button.addEventListener('click', function () { track('dict_button', locked ? 'locked' : 'open'); flush(); });
     if (locked) button.addEventListener('click', dictionaryOffer);
     function paint() {
       var n = dict.mode === 'locked' ? readTrial().length : dict.items.length;
@@ -540,8 +771,9 @@
       tr.appendChild(h('td', { class: 'fold__mark' }, [button]));
       tr.setAttribute('data-item', itemKey(items[i]));
       button.addEventListener('click', function () {
-        if (dict.mode === 'locked') return dictionaryOffer();
+        if (dict.mode === 'locked') { track('dict_save_click', 'locked'); return dictionaryOffer(); }
         var saved = dictFind(items[i]);
+        track('dict_save_click', saved ? 'remove' : 'one');
         dictSave(saved ? [] : [items[i]], saved ? [saved] : [], saved ? 'Убрано из словаря' : 'Сохранено в «Мой словарь»');
       });
       dictPainters.push(function () { paintBookmark(button, Boolean(dictFind(items[i]))); });
@@ -551,7 +783,8 @@
     if (marks && save.kind === 'glossary') {
       all = h('button', { type: 'button', class: 'fold__all' });
       all.addEventListener('click', function () {
-        if (dict.mode === 'locked') return dictionaryOffer();
+        if (dict.mode === 'locked') { track('dict_save_click', 'locked'); return dictionaryOffer(); }
+        track('dict_save_click', 'all');
         var add = items.filter(function (item) { return !dictFind(item); });
         dictSave(add, [], 'Сохранено терминов: ' + add.length);
       });
@@ -563,7 +796,7 @@
       dictPainters.push(paintAll);
       paintAll();
     }
-    return h('details', { class: 'fold', 'data-kind': save ? save.kind : false }, [
+    return h('details', { class: 'fold', 'data-kind': save ? save.kind : false, 'data-lesson': save ? save.lesson : false }, [
       h('summary', { class: 'fold__summary' }, [h('h2', { class: 'fold__title' }, [title, badge ? tierBadge(badge) : null]), icon('chev', 'chev')]),
       all,
       h('table', { class: (list ? 'fold__table fold__table--list' : 'fold__table') + (marks ? ' fold__table--marks' : '') }, [
@@ -643,7 +876,7 @@
     body[1].appendChild(h('div', { class: 'topic__more' }, [h('span', { text: 'Уроки темы' }), icon('chev', 'chev')]));
     var items = topic.lessons.map(function (lesson) {
       var row = [h('span', { class: 'topic__lesson-id', text: lesson.id }), h('span', { text: lesson.title })];
-      if (lesson.id !== freeId) return h('li', {}, [lockedLesson(outline, topic.tier, 'topic__lesson', row)]);
+      if (lesson.id !== freeId) return h('li', {}, [lockedLesson(outline, topic.tier, 'topic__lesson', row, lesson.id)]);
       return h('li', { class: 'topic__lesson' }, row.concat([h('a', { class: 'tag topic__free', href: BASE + 'free/', text: 'бесплатно' })]));
     }).concat(planned.map(function (lesson) {
       return h('li', { class: 'topic__lesson' }, [
@@ -651,7 +884,7 @@
         h('span', { text: lesson.title })
       ]);
     }));
-    return h('li', { class: 'topic' }, [h('details', {}, [h('summary', { class: 'tile-topic__summary' }, body), h('ul', { class: 'topic__lessons' }, items)])]);
+    return h('li', { class: 'topic' }, [h('details', { 'data-topic': topic.n }, [h('summary', { class: 'tile-topic__summary' }, body), h('ul', { class: 'topic__lessons' }, items)])]);
   }
 
   function renderProgram(outline, s, freeId) {
@@ -662,7 +895,7 @@
       var lessons = [];
       topics.forEach(function (topic) { lessons = lessons.concat(topic.lessons); });
       var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) : '');
-      root.appendChild(h('details', { class: 'part', open: index === 0 }, [
+      root.appendChild(h('details', { class: 'part', 'data-part': part.n, open: index === 0 }, [
         h('summary', { class: 'part__summary' }, [
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
           icon('chev', 'chev')
@@ -679,7 +912,7 @@
     var giftOpen = document.getElementById('gift-open');
     if (giftOpen) {
       giftOpen.hidden = false;
-      giftOpen.addEventListener('click', function () { openTariffs(outline, null, 'Выберите тариф', true); });
+      giftOpen.addEventListener('click', function () { track('gift_window', 'home'); openTariffs(outline, null, 'Выберите тариф', true); });
     }
     TIER_CARDS.forEach(function (tier) {
       var topics = topicsForTier(outline, tier.id);
@@ -780,7 +1013,7 @@
         var title = h('span', { text: item.lesson.id + ' ' + item.lesson.title });
         var isDone = passed.indexOf(item.lesson.id) !== -1;
         if (item.state === 'locked') {
-          return h('li', { 'data-lesson': item.lesson.id }, [lockedLesson(opts.outline, topic.tier, 'side__item', [icon(isDone ? 'check' : 'lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null])]);
+          return h('li', { 'data-lesson': item.lesson.id }, [lockedLesson(opts.outline, topic.tier, 'side__item', [icon(isDone ? 'check' : 'lock'), title, item.hint ? h('span', { class: 'side__hint', text: item.hint }) : null], item.lesson.id)]);
         }
         return h('li', { 'data-lesson': item.lesson.id }, [h('a', { class: 'side__item' + (item.state === 'current' ? ' is-current' : ''), href: item.href, 'aria-current': item.state === 'current' ? 'page' : false }, [
           icon(isDone ? 'check' : 'play'), title,
@@ -792,6 +1025,10 @@
     var mine = dict.mode === 'server' || (dict.mode && hasTables) ? dictionaryButton() : null;
     app.appendChild(h('div', { class: 'page-top' }, [mine ? h('div', { class: 'page-top__row' }, [opts.crumb, mine]) : opts.crumb]));
     app.appendChild(h('div', { class: 'lesson' }, [h('div', { class: 'lesson__grid' }, [main, side]), opts.footer || null]));
+    var video = main.querySelector('video.video');
+    if (video) watchVideo(video, lesson.id, lesson.free);
+    if (opts.telegram) track('free_no_link');
+    else if (opts.content) lessonOnScreen = lesson.id;
     jumpToSaved(app);
   }
 
@@ -874,6 +1111,8 @@
   /* Проба карточек на терминах урока: ничего не сохраняется. */
   function tourCards(lesson, rows, done) {
     var i = 0;
+    var tried = false;
+    track('tour', 'cards');
     var flipped = false;
     var defFirst = false;
     var dialog = h('dialog', { class: 'tour-cards', 'aria-label': 'Карточки' });
@@ -909,7 +1148,7 @@
         { class: defFirst ? 'card3d__meaning' : 'card3d__term', text: defFirst ? meaning : term },
         { class: defFirst ? 'card3d__term' : 'card3d__meaning', text: defFirst ? term : meaning },
         lesson.title, flipped,
-        function (value) { flipped = value; explain(); },
+        function (value) { flipped = value; tried = true; explain(); },
         next);
       two = h('div', { class: 'cards__two' }, [tourButton('btn btn--line', '← Ещё учу', next), tourButton('btn btn--ink', 'Знаю →', next)]);
       screen.textContent = '';
@@ -928,7 +1167,7 @@
 
     dialog.appendChild(screen);
     dialog.appendChild(panel);
-    dialog.addEventListener('close', function () { dialog.remove(); done(); });
+    dialog.addEventListener('close', function () { if (tried) track('tour', 'cards_done'); dialog.remove(); done(); });
     document.body.appendChild(dialog);
     dialog.showModal();
     draw();
@@ -946,7 +1185,8 @@
       if (opened) opened.open = false;
       target = opened = null;
     }
-    function end() {
+    function end(completed) {
+      track('tour', completed === true ? 'done' : 'closed' + (index + 1));
       clear();
       blocker.remove();
       panel.remove();
@@ -977,6 +1217,7 @@
       index = i;
       var step = steps[i];
       var last = i === steps.length - 1;
+      track('tour', 'step' + (i + 1));
       if (step.fold && !step.target.open) { step.target.open = true; opened = step.target; }
       target = step.target;
       target.classList.add('tour-spot');
@@ -986,9 +1227,9 @@
         onClose: end,
         onButton: function () {
           if (step.fold) {
-            end();
+            end(true);
             tourCards(lesson, content.glossary.rows, function () { window.scrollTo(0, 0); });
-          } else if (last) end(); else show(index + 1);
+          } else if (last) end(true); else show(index + 1);
         }
       });
       place();
@@ -1014,6 +1255,7 @@
       [content.glossary, bookmarkIcon(), 'Словарь']
     ].filter(function (item) { return item[0]; });
     var go = false;
+    track('tour', 'shown');
     var dialog = h('dialog', { class: 'tour-welcome', 'aria-labelledby': 'tour-welcome-title' });
     [
       h('h2', { class: 'tour-welcome__title', id: 'tour-welcome-title', text: 'Перед вами настоящий урок курса. Здесь открыто всё' }),
@@ -1023,6 +1265,7 @@
     ].forEach(function (node) { dialog.appendChild(node); });
     dialog.addEventListener('close', function () {
       dialog.remove();
+      track('tour', go ? 'start' : 'skip');
       if (go) runTour(steps, lesson, content); else markTourSeen();
     });
     document.body.appendChild(dialog);
@@ -1064,7 +1307,7 @@
       var video = app.querySelector('video.video');
       if (video) {
         onWatched(video, function () { markPassed(lesson.id); paintSideIcon(lesson.id, 'play'); });
-        video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?'); });
+        video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?', false, 'video'); });
       }
       if (content && (TOUR_FORCE || (!tourSeen() && !jumped))) tourWelcome(app, lesson, content);
     }
@@ -1083,6 +1326,7 @@
   /* ---------- Кабинет ---------- */
 
   function loginScreen(app, kind) {
+    track('login_screen', kind);
     var copy = {
       login: ['Вход в кабинет', 'Кабинет открывается по ссылке из Telegram-бота курса. Откройте бота, нажмите «Открыть курс на сайте», и вы попадёте сюда уже со своим тарифом.'],
       link: ['Ссылка устарела', 'Ссылка для входа одноразовая и действует 15 минут. Откройте бота и нажмите «Открыть курс на сайте» ещё раз.'],
@@ -1101,10 +1345,13 @@
   }
 
   function serverError(app) {
+    track('site_error', pageName());
     app.appendChild(h('p', { class: 'notfound', text: 'Не удалось связаться с сервером курса. Обновите страницу или попробуйте позже.' }));
   }
 
   function logout() {
+    track('logout');
+    flush();
     api('/api/course/logout', { method: 'POST' }).catch(function () { /* сессия истечёт сама */ }).then(function () {
       setSession('');
       location.href = BASE;
@@ -1126,7 +1373,7 @@
     var available = allLessons(outline).filter(function (item) { return tierIncluded(item.topic.tier, TIER); });
     var doneCount = available.filter(function (item) { return done.indexOf(item.lesson.id) !== -1; }).length;
     var reset = h('button', { type: 'button', class: 'linkbtn', text: 'Сбросить прогресс', disabled: done.length === 0 });
-    reset.addEventListener('click', function () { writeProgress([]); location.reload(); });
+    reset.addEventListener('click', function () { track('progress_reset'); flush(); writeProgress([]); location.reload(); });
     var exit = h('button', { type: 'button', class: 'linkbtn', text: 'Выйти' });
     exit.addEventListener('click', logout);
 
@@ -1157,13 +1404,13 @@
           ? h('div', { class: 'topic__meta' }, [h('span', { text: included ? 'Пройдено ' + doneInTopic + ' из ' + n : lessonsWord(n) })]
             .concat(topicTime(topic.lessons) ? [h('span', { 'aria-hidden': 'true', text: '·' }), h('span', { text: topicTime(topic.lessons) })] : []))
           : null]);
-        if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»']));
+        if (!included) head.appendChild(lockedLesson(outline, topic.tier, 'lock-line', [icon('lock'), 'Откроется с тарифом «' + TIER_LABEL[topic.tier] + '»'], topic.n));
         var children = [cover(topic), head];
         if (n > 0) {
           children.push(h('ul', { class: 'learn-lessons' }, topic.lessons.map(function (lesson) {
             var isDone = done.indexOf(lesson.id) !== -1;
             if (!included) {
-              return h('li', {}, [lockedLesson(outline, topic.tier, 'learn-lesson', [icon('lock'), h('span', { text: lesson.id + ' ' + lesson.title }), h('span', { class: 'learn-lesson__hint', text: 'с тарифом «' + TIER_LABEL[topic.tier] + '»' })])]);
+              return h('li', {}, [lockedLesson(outline, topic.tier, 'learn-lesson', [icon('lock'), h('span', { text: lesson.id + ' ' + lesson.title }), h('span', { class: 'learn-lesson__hint', text: 'с тарифом «' + TIER_LABEL[topic.tier] + '»' })], lesson.id)]);
             }
             return h('li', {}, [h('a', { class: 'learn-lesson' + (isDone ? ' is-done' : ''), href: BASE + 'lesson/?id=' + encodeURIComponent(lesson.id) }, [
               icon(isDone ? 'check' : 'play'),
@@ -1275,6 +1522,7 @@
       var at = ids.indexOf(lesson.id);
       if (at === -1) ids.push(lesson.id); else ids.splice(at, 1);
       writeProgress(ids);
+      track('lesson_mark', at === -1 ? 'done' : 'undone');
       refresh();
     });
     paint();
@@ -1284,7 +1532,7 @@
     });
     lessonScreen(app, { outline: outline, lesson: lesson, crumb: crumb, items: items, content: content, action: button, footer: pager });
     var video = app.querySelector('video.video');
-    if (video) onWatched(video, function () { markPassed(lesson.id); refresh(); });
+    if (video) onWatched(video, function () { track('lesson_watched', lesson.id); markPassed(lesson.id); refresh(); });
   }
 
   /* ---------- Страница «Мой словарь» и карточки ---------- */
@@ -1312,6 +1560,7 @@
     var order = lessons.map(function (lesson) { return lesson.id; });
     var trial = dict.mode === 'trial';
     var view = { tab: 'glossary', lesson: 'all', cards: null, defFirst: false };
+    track('dict_open', dict.items.length ? 'filled' : 'empty');
     var root = h('div', { class: 'dict' });
     app.appendChild(root);
 
@@ -1353,7 +1602,7 @@
           return h('option', { value: id, text: titles[id] });
         })));
         select.value = view.lesson;
-        select.addEventListener('change', function () { view.lesson = select.value; draw(); });
+        select.addEventListener('change', function () { view.lesson = select.value; track('dict_filter'); draw(); });
       }
       return head.concat([
         trial ? h('div', { class: 'dict__trial' }, [
@@ -1361,7 +1610,7 @@
           button('btn btn--terra', 'О тарифе «Максимум»', dictionaryOffer)
         ]) : null,
         h('div', { class: 'dict__tabs', role: 'tablist' }, [['glossary', 'Термины'], ['takeaways', 'Выводы']].map(function (tab) {
-          return button('dict__tab', tab[1] + ' · ' + savedIn(tab[0]).length, function () { view.tab = tab[0]; view.lesson = 'all'; draw(); }, { role: 'tab', 'aria-selected': String(view.tab === tab[0]) });
+          return button('dict__tab', tab[1] + ' · ' + savedIn(tab[0]).length, function () { view.tab = tab[0]; view.lesson = 'all'; track('dict_tab', tab[0]); draw(); }, { role: 'tab', 'aria-selected': String(view.tab === tab[0]) });
         })),
         select,
         view.tab === 'glossary' && shown.length ? button('btn btn--ink btn--wide', 'Учить карточками · ' + shown.length, function () { study(shown); }) : null,
@@ -1377,6 +1626,8 @@
       });
       var from = titles[item.lesson] ? h('a', { class: 'dict__from', href: BASE + 'lesson/?id=' + encodeURIComponent(item.lesson), text: titles[item.lesson] + ' →' }) : null;
       if (from) from.addEventListener('click', function () {
+        track('dict_jump');
+        flush();
         try { window.sessionStorage.setItem(JUMP_KEY, itemKey(item)); } catch (e) { /* без подсветки */ }
       });
       return h('li', { class: 'dict__row' }, [
@@ -1387,6 +1638,7 @@
 
     /* Карточки: перевернуть, «Знаю» или «Ещё учу», на телефоне можно смахнуть. */
     function study(queue) {
+      track('cards_start', queue.length <= 5 ? '1-5' : queue.length <= 15 ? '6-15' : '16+');
       view.cards = { queue: queue, i: 0, flip: false, known: 0, again: [] };
       draw();
       window.scrollTo(0, 0);
@@ -1397,9 +1649,17 @@
       if (known) c.known += 1; else c.again.push(c.queue[c.i]);
       c.i += 1;
       c.flip = false;
+      if (c.i >= c.queue.length) {
+        var share = c.known / c.queue.length;
+        track('cards_done', share >= 1 ? '100' : share >= 0.5 ? '50-99' : '0-49');
+      }
       draw();
     }
-    function close() { view.cards = null; draw(); }
+    function close() {
+      if (view.cards && view.cards.i < view.cards.queue.length) track('cards_quit');
+      view.cards = null;
+      draw();
+    }
 
     function cardNodes() {
       var c = view.cards;
@@ -1410,8 +1670,8 @@
           h('div', { class: 'cards__sum sticker', role: 'status' }, [
             h('h1', { class: 'lesson__title', text: 'Круг пройден' }),
             h('div', { class: 'cards__nums' }, [h('p', {}, [h('strong', { text: String(c.known) }), 'знаю']), h('p', {}, [h('strong', { text: String(c.again.length) }), 'ещё учу'])]),
-            c.again.length ? button('btn btn--ink btn--wide', 'Повторить то, что ещё учу', function () { study(c.again); }) : null,
-            button('btn btn--line btn--wide', 'Пройти всё заново', function () { study(c.queue); })
+            c.again.length ? button('btn btn--ink btn--wide', 'Повторить то, что ещё учу', function () { track('cards_repeat', 'again'); study(c.again); }) : null,
+            button('btn btn--line btn--wide', 'Пройти всё заново', function () { track('cards_repeat', 'all'); study(c.queue); })
           ])
         ];
       }
@@ -1422,13 +1682,13 @@
         { class: view.defFirst ? 'card3d__meaning' : 'card3d__term', text: view.defFirst ? meaning : term },
         { class: view.defFirst ? 'card3d__term' : 'card3d__meaning', text: view.defFirst ? term : meaning },
         titles[item.lesson] || '', c.flip,
-        function (flipped) { c.flip = flipped; },
+        function (flipped) { c.flip = flipped; if (flipped) track('cards_flip'); },
         function (known) { mark(known); });
       return [
         h('div', { class: 'cards__meta' }, [
           button('linkbtn', '✕ Закрыть', close),
           h('span', { text: (c.i + 1) + ' из ' + n }),
-          button('linkbtn', 'Сначала: ' + (view.defFirst ? 'определение' : 'термин'), function () { view.defFirst = !view.defFirst; c.flip = false; draw(); })
+          button('linkbtn', 'Сначала: ' + (view.defFirst ? 'определение' : 'термин'), function () { view.defFirst = !view.defFirst; c.flip = false; track('cards_direction'); draw(); })
         ]),
         bar(c.i, n, 'Пройдено карточек'),
         card,
@@ -1456,6 +1716,7 @@
       if (headBtn) { headBtn.removeAttribute('data-bot'); headBtn.textContent = 'Мои уроки'; headBtn.setAttribute('href', BASE + 'learn/'); }
     }
     var app = document.getElementById('app');
+    startTracking(page);
     var covers = fetch(BASE + 'covers/index.json', { cache: 'no-cache' })
       .then(function (response) { return response.ok ? response.json() : []; })
       .then(function (list) { if (Array.isArray(list)) COVERS = list; })
@@ -1465,13 +1726,15 @@
       .then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
       .then(function (outline) {
         outline = splitPlanned(outline);
-        if (page === 'home') renderHome(outline);
+        if (page === 'home') { renderHome(outline); trackSections(); }
         else if (page === 'free') renderFree(outline, app);
         else if (page === 'learn') renderLearn(outline, app);
         else if (page === 'lesson') renderLesson(outline, app);
         else if (page === 'dictionary') renderDictionary(outline, app);
       })
       .catch(function () {
+        release();
+        track('site_error', page);
         var message = h('p', { class: 'notfound', text: 'Не удалось загрузить программу курса. Обновите страницу или попробуйте позже.' });
         (app || document.querySelector('main')).appendChild(message);
       });

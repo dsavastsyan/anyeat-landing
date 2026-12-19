@@ -222,25 +222,6 @@
     return wrap;
   }
 
-  function player() {
-    return h('div', { class: 'player', role: 'img', 'aria-label': 'Видео появится здесь' }, [
-      h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
-      h('span', { class: 'player__label', text: 'Видео появится здесь' })
-    ]);
-  }
-
-  function notes() {
-    var blocks = [['Коротко', 2], ['Как это работает', 3], ['Источники', 2]];
-    return h('section', { class: 'notes', 'aria-labelledby': 'notes-title' }, [
-      h('h2', { class: 'notes__title', id: 'notes-title', text: 'Конспект урока' }),
-      h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' })
-    ].concat(blocks.map(function (block) {
-      var lines = [];
-      for (var i = 0; i < block[1]; i++) lines.push(h('span', { class: 'notes__line' + (i === block[1] - 1 ? ' notes__line--short' : ''), 'aria-hidden': 'true' }));
-      return h('div', { class: 'notes__block' }, [h('h3', { class: 'notes__heading', text: block[0] })].concat(lines));
-    })));
-  }
-
   function segmentNode(seg) {
     var text = String(seg.t || '');
     var node = document.createTextNode(text);
@@ -270,7 +251,7 @@
     var both = links.length > 1;
     var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: both ? 'Конспекты урока' : 'Конспект урока' })];
     if (links.length) children.push(h('div', { class: 'cta__actions' }, links));
-    else if (!paragraphs || !paragraphs.length) children.push(h('p', { class: 'notes__stub', text: 'Конспект урока появится здесь' }));
+    else if (!paragraphs || !paragraphs.length) return null;
     (paragraphs || []).forEach(function (segments) {
       var p = h('p', { class: 'notes__p' });
       segments.forEach(function (seg) { p.appendChild(segmentNode(seg)); });
@@ -287,7 +268,7 @@
     if (url && /^https?:\/\//.test(url)) {
       return h('a', { class: 'btn btn--ink', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Смотреть видео' });
     }
-    return player();
+    return null;
   }
 
   /* В пробном уроке открыто всё, поэтому каждый материал подписан тарифами, в которые он входит. */
@@ -435,7 +416,7 @@
       var topics = outline.topics.filter(function (topic) { return topic.part === part.n; });
       var lessons = [];
       topics.forEach(function (topic) { lessons = lessons.concat(topic.lessons); });
-      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) + ' готово' : '');
+      var metaText = topicsWord(topics.length) + (lessons.length ? ' · ' + lessonsWord(lessons.length) : '');
       root.appendChild(h('details', { class: 'part', open: index === 0 }, [
         h('summary', { class: 'part__summary' }, [
           h('span', {}, [h('span', { class: 'part__kicker', text: 'Часть ' + part.n }), h('span', { class: 'part__name', text: part.title }), h('span', { class: 'part__meta', text: metaText })]),
@@ -444,8 +425,7 @@
         h('ul', { class: 'topics' }, topics.map(function (topic) { return topicTile(outline, topic, freeId); }))
       ]));
     });
-    var plannedTotal = outline.topics.reduce(function (sum, topic) { return sum + (topic.planned ? topic.planned.length : 0); }, 0);
-    setText('#program-total', 'Готово ' + lessonsWord(s.lessons) + (plannedTotal ? ', ещё ' + plannedTotal + ' ' + plural(plannedTotal, 'урок', 'урока', 'уроков') + ' в подготовке.' : '.'));
+    setText('#program-total', 'Всего ' + lessonsWord(s.lessons) + '.');
   }
 
   function renderTariffs(outline, s) {
@@ -536,13 +516,13 @@
         h('h1', { class: 'lesson__title', text: lesson.title }),
         lessonTime(lesson, 'p', 'lesson__meta')
       ]),
-      opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : player()),
+      opts.telegram ? telegramBlock() : (opts.content ? videoBlock(opts.content.video_url) : null),
       /* «Зритель понимает…» это заметки автора из плана урока, посетителю их не показываем. */
       lesson.objective && !/^зритель/i.test(lesson.objective) ? h('p', { class: 'goal' }, [h('span', { class: 'goal__label', text: 'Цель урока' }), cap(lesson.objective)]) : null,
       opts.content ? foldTable('Практические выводы', opts.content.takeaways, opts.badges && BADGE_FULL) : null,
       opts.content ? foldTable('Словарь терминов', opts.content.glossary, opts.badges && BADGE_FULL) : null,
       opts.action || null,
-      opts.telegram ? null : (opts.content ? notesFrom(opts.content, opts.badges) : notes())
+      opts.telegram ? null : (opts.content ? notesFrom(opts.content, opts.badges) : null)
     ]);
     var side = h('aside', { class: 'side sticker', 'aria-label': 'Уроки темы ' + topic.n }, [
       h('p', { class: 'side__title', text: 'Уроки темы ' + topic.n }),
@@ -564,7 +544,7 @@
   function renderFree(outline, app) {
     var found = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (!found) {
-      app.appendChild(h('div', { class: 'notfound' }, [backLink(BASE, 'К курсу'), h('h1', { class: 'lesson__title', text: 'Бесплатный урок скоро появится' })]));
+      app.appendChild(h('div', { class: 'notfound' }, [backLink(BASE, 'К курсу'), h('h1', { class: 'lesson__title', text: 'Урок не найден' })]));
       return;
     }
     var lesson = Object.assign({}, found.lesson, { topic: found.topic });

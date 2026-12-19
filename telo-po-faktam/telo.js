@@ -277,7 +277,7 @@
     }
     var links = [
       file(content.short_pdf_url, 'Краткий конспект (PDF)', 'btn--ink', BADGE_ALL),
-      file(content.pdf_url, 'Подробный конспект (PDF)', content.short_pdf_url ? 'btn--line' : 'btn--ink', BADGE_FULL)
+      file(content.pdf_url, 'Полный конспект (PDF)', content.short_pdf_url ? 'btn--line' : 'btn--ink', BADGE_FULL)
     ].filter(Boolean);
     var both = links.length > 1;
     var children = [h('h2', { class: 'notes__title', id: 'notes-title', text: both ? 'Конспекты урока' : 'Конспект урока' })];
@@ -367,6 +367,32 @@
     var button = h('button', { type: 'button', class: cls + ' is-locked' }, children);
     button.addEventListener('click', function () { openTariffs(outline, tier, 'Урок открывается с тарифом «' + TIER_LABEL[tier] + '»'); });
     return button;
+  }
+
+  /* Карточка словаря: нажатие переворачивает, свайп вправо «знаю», влево «ещё учу». */
+  function flashCard(front, back, note, flipped, onFlip, onSwipe) {
+    var face = h('span', { class: 'card3d__side' }, [h('span', front), h('small', { text: 'Нажмите, чтобы перевернуть' })]);
+    var rear = h('span', { class: 'card3d__side card3d__side--back' }, [h('span', back), h('small', { text: note })]);
+    var card = h('button', { type: 'button', class: 'card3d' + (flipped ? ' is-flipped' : ''), 'aria-live': 'polite' }, [h('span', { class: 'card3d__inner' }, [face, rear])]);
+    var x0 = null;
+    var swiped = false;
+    function faces() { face.setAttribute('aria-hidden', String(flipped)); rear.setAttribute('aria-hidden', String(!flipped)); }
+    faces();
+    card.addEventListener('pointerdown', function (event) { x0 = event.clientX; swiped = false; });
+    card.addEventListener('pointerup', function (event) {
+      if (x0 === null) return;
+      var dx = event.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 60) { swiped = true; onSwipe(dx > 0); }
+    });
+    card.addEventListener('click', function () {
+      if (swiped) return;
+      flipped = !flipped;
+      card.classList.toggle('is-flipped', flipped);
+      faces();
+      onFlip(flipped);
+    });
+    return card;
   }
 
   /* ---------- «Мой словарь» ---------- */
@@ -769,6 +795,240 @@
     jumpToSaved(app);
   }
 
+  /* ---------- Показ пробного урока ---------- */
+
+  /* Приветствие, три шага по странице и проба карточек. Показывается один раз в этом браузере,
+     только когда урок открыт по ссылке из бота. /free/?tour=1 показывает заново. */
+  var TOUR_KEY = 'telo_course_tour_v1';
+  var TOUR_FORCE = /[?&]tour=1\b/.test(location.search);
+
+  function tourSeen() { try { return window.localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; } }
+  function markTourSeen() { try { window.localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* хранилище недоступно */ } }
+
+  function cameFromDictionary() { try { return Boolean(window.sessionStorage.getItem(JUMP_KEY)); } catch (e) { return false; } }
+
+  function tourButton(cls, text, onClick) {
+    var button = h('button', { type: 'button', class: cls, text: text });
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  /* Маленькая панель: шаг, подпись тарифа, крестик, заголовок, текст и одна кнопка. */
+  function tourPanel(panel, opts) {
+    var close = tourButton('tour-panel__close', '×', opts.onClose);
+    close.setAttribute('aria-label', 'Закрыть');
+    var bottom = opts.total || opts.button ? h('div', { class: 'tour-panel__bottom' }, [
+      h('span', { class: 'tour-dots', 'aria-hidden': 'true' }, Array.apply(null, Array(opts.total || 0)).map(function (_, i) {
+        return h('i', { class: i < opts.step ? 'is-on' : false });
+      })),
+      opts.button ? tourButton('btn btn--ink btn--small', opts.button, opts.onButton) : null
+    ]) : null;
+    panel.textContent = '';
+    [
+      h('div', { class: 'tour-panel__top' }, [
+        opts.total ? h('span', { class: 'tour-panel__step', text: 'Шаг ' + opts.step + ' из ' + opts.total }) : null,
+        opts.tier ? h('span', { class: 'tag tag--line tag--maksimum', text: 'Максимум' }) : null,
+        close
+      ]),
+      h('h2', { class: 'tour-panel__title', id: 'tour-title', text: opts.title }),
+      h('p', { text: opts.text }),
+      opts.extra || null,
+      bottom
+    ].forEach(function (node) { if (node) panel.appendChild(node); });
+  }
+
+  function tourSteps(app, lesson, content) {
+    var steps = [];
+    var video = app.querySelector('video.video');
+    if (video) {
+      var minutes = lesson.time && lesson.time.video;
+      steps.push({
+        target: video,
+        title: 'Ваш прогресс',
+        text: (minutes ? 'Видео длится ' + minutes + ' ' + plural(minutes, 'минуту', 'минуты', 'минут') + '. ' : '') + 'Когда вы посмотрите 90% видео, рядом с уроком появится галочка.',
+        extra: h('p', { class: 'tour-done' }, [icon('check'), h('span', { text: lesson.id + ' ' + lesson.title })])
+      });
+    }
+    var notes = app.querySelector('.notes');
+    if (notes && content.short_pdf_url && content.pdf_url) {
+      steps.push({
+        target: notes,
+        title: 'Какой конспект выбрать?',
+        text: 'В кратком собраны главные мысли по теме. Если хотите подробно разобраться, как всё устроено и почему так происходит, выбирайте полный.'
+      });
+    }
+    var glossary = app.querySelector('.fold[data-kind="glossary"]');
+    if (glossary) {
+      steps.push({
+        target: glossary,
+        fold: true,
+        tier: true,
+        title: 'Словарь терминов',
+        text: 'Нажмите на закладку рядом с термином, чтобы сохранить его в «Мой словарь» и учить по карточкам.',
+        button: 'Открыть словарь'
+      });
+    }
+    return steps;
+  }
+
+  /* Проба карточек на терминах урока: ничего не сохраняется. */
+  function tourCards(lesson, rows, done) {
+    var i = 0;
+    var flipped = false;
+    var defFirst = false;
+    var dialog = h('dialog', { class: 'tour-cards', 'aria-label': 'Карточки' });
+    var screen = h('div', { class: 'tour-cards__screen' });
+    var panel = h('div', { class: 'tour-panel tour-panel--flow' });
+    var two = null;
+    var card = null;
+
+    function finish() { dialog.close(); }
+    function next() {
+      i += 1;
+      flipped = false;
+      if (i >= rows.length) finish(); else draw();
+    }
+    function explain() {
+      card.classList.toggle('tour-spot', !flipped);
+      two.classList.toggle('tour-spot', flipped);
+      tourPanel(panel, flipped ? {
+        title: 'Удалось вспомнить?',
+        text: '«Знаю» или свайп вправо. «Ещё учу» или свайп влево. После круга можно повторить только то, что ещё учите.',
+        button: 'Вернуться к уроку', onButton: finish, onClose: finish
+      } : {
+        tier: true,
+        title: 'Вспомните определение',
+        text: 'Прочитайте термин и попробуйте вспомнить, что он значит. Нажмите на карточку, чтобы проверить себя.',
+        onClose: finish
+      });
+    }
+    function draw() {
+      var term = rows[i][0];
+      var meaning = rows[i][1];
+      card = flashCard(
+        { class: defFirst ? 'card3d__meaning' : 'card3d__term', text: defFirst ? meaning : term },
+        { class: defFirst ? 'card3d__term' : 'card3d__meaning', text: defFirst ? term : meaning },
+        lesson.title, flipped,
+        function (value) { flipped = value; explain(); },
+        next);
+      two = h('div', { class: 'cards__two' }, [tourButton('btn btn--line', '← Ещё учу', next), tourButton('btn btn--ink', 'Знаю →', next)]);
+      screen.textContent = '';
+      [
+        h('div', { class: 'cards__meta' }, [
+          tourButton('linkbtn', '✕ Закрыть', finish),
+          h('span', { text: (i + 1) + ' из ' + rows.length }),
+          tourButton('linkbtn', 'Сначала: ' + (defFirst ? 'определение' : 'термин'), function () { defFirst = !defFirst; flipped = false; draw(); })
+        ]),
+        bar(i, rows.length, 'Пройдено карточек'),
+        card,
+        two
+      ].forEach(function (node) { screen.appendChild(node); });
+      explain();
+    }
+
+    dialog.appendChild(screen);
+    dialog.appendChild(panel);
+    dialog.addEventListener('close', function () { dialog.remove(); done(); });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    draw();
+  }
+
+  function runTour(steps, lesson, content) {
+    var blocker = h('div', { class: 'tour-block' });
+    var panel = h('div', { class: 'tour-panel', role: 'dialog', 'aria-labelledby': 'tour-title' });
+    var index = 0;
+    var target = null;
+    var opened = null;
+
+    function clear() {
+      if (target) target.classList.remove('tour-spot');
+      if (opened) opened.open = false;
+      target = opened = null;
+    }
+    function end() {
+      clear();
+      blocker.remove();
+      panel.remove();
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', place);
+      markTourSeen();
+    }
+    function onKey(event) { if (event.key === 'Escape') end(); }
+
+    /* Подсвеченный блок должен оказаться между шапкой и панелью. */
+    function place() {
+      if (!target) return;
+      var head = document.querySelector('.top');
+      var box = target.getBoundingClientRect();
+      var card = panel.getBoundingClientRect();
+      var min = (head ? head.getBoundingClientRect().bottom : 0) + 12;
+      var beside = card.left >= box.right || card.right <= box.left;
+      var max = beside ? window.innerHeight - 16 : card.top - 12;
+      if (box.top >= min && box.bottom <= max) return;
+      /* Прокрутка самая короткая: блок ниже панели поднимаем, высокий встаёт верхом под шапку. */
+      var by = box.bottom > max ? Math.min(box.bottom - max, box.top - min) : box.top - min;
+      var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+    }
+
+    function show(i) {
+      clear();
+      index = i;
+      var step = steps[i];
+      var last = i === steps.length - 1;
+      if (step.fold && !step.target.open) { step.target.open = true; opened = step.target; }
+      target = step.target;
+      target.classList.add('tour-spot');
+      tourPanel(panel, {
+        step: i + 1, total: steps.length, tier: step.tier, title: step.title, text: step.text, extra: step.extra,
+        button: step.button || (last ? 'Готово' : 'Далее'),
+        onClose: end,
+        onButton: function () {
+          if (step.fold) {
+            end();
+            tourCards(lesson, content.glossary.rows, function () { window.scrollTo(0, 0); });
+          } else if (last) end(); else show(index + 1);
+        }
+      });
+      place();
+      var primary = panel.querySelector('.btn');
+      if (primary) primary.focus({ preventScroll: true });
+    }
+
+    document.body.appendChild(blocker);
+    document.body.appendChild(panel);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', place);
+    show(0);
+  }
+
+  function tourWelcome(app, lesson, content) {
+    var steps = tourSteps(app, lesson, content);
+    if (!steps.length) return;
+    var items = [
+      [app.querySelector('video.video'), icon('video'), 'Видеоуроки с анимацией'],
+      [content.short_pdf_url, icon('doc'), 'Краткий конспект'],
+      [content.pdf_url, icon('book'), 'Полный конспект'],
+      [content.takeaways, icon('check'), 'Практические выводы'],
+      [content.glossary, bookmarkIcon(), 'Словарь']
+    ].filter(function (item) { return item[0]; });
+    var go = false;
+    var dialog = h('dialog', { class: 'tour-welcome', 'aria-labelledby': 'tour-welcome-title' });
+    [
+      h('h2', { class: 'tour-welcome__title', id: 'tour-welcome-title', text: 'Перед вами настоящий урок курса. Здесь открыто всё' }),
+      h('ul', { class: 'tour-welcome__list' }, items.map(function (item) { return h('li', {}, [h('span', {}, [item[1]]), item[2]]); })),
+      tourButton('btn btn--ink btn--wide', 'Начать показ в ' + steps.length + ' ' + plural(steps.length, 'шаг', 'шага', 'шагов'), function () { go = true; dialog.close(); }),
+      tourButton('btn btn--line btn--wide', 'Пропустить показ', function () { dialog.close(); })
+    ].forEach(function (node) { dialog.appendChild(node); });
+    dialog.addEventListener('close', function () {
+      dialog.remove();
+      if (go) runTour(steps, lesson, content); else markTourSeen();
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+
   function renderFree(outline, app) {
     var found = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (!found) {
@@ -789,6 +1049,7 @@
           content ? null : h('a', { class: 'btn btn--line', href: botLink('free', BASE + 'free/'), text: 'Получить доступ в Telegram' })
         ])
       ]);
+      var jumped = cameFromDictionary();
       lessonScreen(app, {
         outline: outline,
         lesson: lesson,
@@ -805,6 +1066,7 @@
         onWatched(video, function () { markPassed(lesson.id); paintSideIcon(lesson.id, 'play'); });
         video.addEventListener('ended', function () { openTariffs(outline, null, 'Урок пройден. Что открыть дальше?'); });
       }
+      if (content && (TOUR_FORCE || (!tourSeen() && !jumped))) tourWelcome(app, lesson, content);
     }
 
     authenticate().then(function (auth) {
@@ -1156,26 +1418,12 @@
       var item = c.queue[c.i];
       var term = item.a;
       var meaning = item.b || item.a;
-      var front = h('span', { class: 'card3d__side' }, [h('span', { class: view.defFirst ? 'card3d__meaning' : 'card3d__term', text: view.defFirst ? meaning : term }), h('small', { text: 'Нажмите, чтобы перевернуть' })]);
-      var back = h('span', { class: 'card3d__side card3d__side--back' }, [h('span', { class: view.defFirst ? 'card3d__term' : 'card3d__meaning', text: view.defFirst ? term : meaning }), h('small', { text: titles[item.lesson] || '' })]);
-      var card = h('button', { type: 'button', class: 'card3d' + (c.flip ? ' is-flipped' : ''), 'aria-live': 'polite' }, [h('span', { class: 'card3d__inner' }, [front, back])]);
-      var x0 = null;
-      var swiped = false;
-      function faces() { front.setAttribute('aria-hidden', String(c.flip)); back.setAttribute('aria-hidden', String(!c.flip)); }
-      faces();
-      card.addEventListener('pointerdown', function (event) { x0 = event.clientX; swiped = false; });
-      card.addEventListener('pointerup', function (event) {
-        if (x0 === null) return;
-        var dx = event.clientX - x0;
-        x0 = null;
-        if (Math.abs(dx) > 60) { swiped = true; mark(dx > 0); }
-      });
-      card.addEventListener('click', function () {
-        if (swiped) return;
-        c.flip = !c.flip;
-        card.classList.toggle('is-flipped', c.flip);
-        faces();
-      });
+      var card = flashCard(
+        { class: view.defFirst ? 'card3d__meaning' : 'card3d__term', text: view.defFirst ? meaning : term },
+        { class: view.defFirst ? 'card3d__term' : 'card3d__meaning', text: view.defFirst ? term : meaning },
+        titles[item.lesson] || '', c.flip,
+        function (flipped) { c.flip = flipped; },
+        function (known) { mark(known); });
       return [
         h('div', { class: 'cards__meta' }, [
           button('linkbtn', '✕ Закрыть', close),

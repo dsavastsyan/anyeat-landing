@@ -315,7 +315,7 @@
     var dialog = h('dialog', { class: 'offer', tabindex: '-1', 'aria-labelledby': 'offer-title' }, [
       close,
       h('h2', { class: 'offer__title', id: 'offer-title', text: title }),
-      h('p', { class: 'offer__text', text: 'Разовая оплата в Telegram-боте курса, вечный доступ.' }),
+      h('p', { class: 'offer__text', text: 'Оплата в Telegram-боте курса, вечный доступ.' }),
       h('ul', { class: 'offer__list' }, offers.map(function (tier) {
         var topics = topicsForTier(outline, tier.id);
         return h('li', { class: 'offer__card' + (tier.recommended ? ' offer__card--rec' : '') }, [
@@ -482,14 +482,13 @@
           h('span', { class: 'tariff__prices' }, [
             h('s', { class: 'tariff__old', 'aria-label': 'Будет стоить ' + rub(tier.later), title: 'Будет стоить после первых 1000 участников', text: rub(tier.later) }),
             h('span', { class: 'tariff__price', text: rub(tier.price) })
-          ]),
-          h('span', { class: 'tariff__price-note', text: 'разовая оплата' })
+          ])
         ]),
         buy,
         stub,
         group('Что внутри', inside),
         group('Материалы', tier.materials),
-        group('Доступ', ['Оплата в Telegram-боте, уроки на сайте', 'Разовая оплата', 'В своём темпе, вечный доступ'])
+        group('Доступ', ['Оплата в Telegram-боте, уроки на сайте', 'В своём темпе, вечный доступ'])
       ]));
     });
   }

@@ -79,8 +79,21 @@
 
   function rememberTier(tier) {
     try { if (tier) window.localStorage.setItem(TIER_KEY, tier); else window.localStorage.removeItem(TIER_KEY); } catch (e) { /* хранилище недоступно */ }
+    showAccess();
   }
   function knownTier() { try { return window.localStorage.getItem(TIER_KEY) || ''; } catch (e) { return ''; } }
+
+  /* У кого тариф уже открыт, бесплатный урок не предлагаем: в шапке вместо него «Мои уроки». */
+  function showAccess() {
+    var paid = Boolean(getSession() && knownTier());
+    var head = document.querySelector('.ae-top .btn');
+    if (head) {
+      var inCabinet = document.body.getAttribute('data-page') === 'learn';
+      head.hidden = paid && inCabinet;
+      if (paid && !inCabinet) { head.removeAttribute('data-bot'); head.textContent = 'Мои уроки'; head.setAttribute('href', BASE + 'learn/'); }
+    }
+    [].forEach.call(document.querySelectorAll('#hero-actions [data-bot="free"], section[aria-labelledby="free-title"]'), function (el) { el.hidden = paid; });
+  }
 
   /* Запрос к API бота: {status, body}. Сетевая ошибка отклоняет промис. */
   function api(path, options) {
@@ -1736,10 +1749,7 @@
 
   function start() {
     var page = document.body.getAttribute('data-page');
-    if (getSession() && knownTier() && page !== 'learn') {
-      var headBtn = document.querySelector('.ae-top .btn');
-      if (headBtn) { headBtn.removeAttribute('data-bot'); headBtn.textContent = 'Мои уроки'; headBtn.setAttribute('href', BASE + 'learn/'); }
-    }
+    showAccess();
     var app = document.getElementById('app');
     startTracking(page);
     if (PHONE) {

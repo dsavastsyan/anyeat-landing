@@ -202,6 +202,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .tile-topic__summary { display: block; cursor: pointer; list-style: none; }
 .topic__body { display: grid; gap: 8px; padding: 14px 18px 18px; }
 .topic__title { font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
+.topic__title .tag { vertical-align: 2px; }
 .topic__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; color: var(--ink-soft); }
 .topic__more { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
 .topic__lessons { display: grid; gap: 10px; padding: 14px 18px 18px; border-top: 2px dashed var(--line); font-size: 16px; line-height: 1.4; }

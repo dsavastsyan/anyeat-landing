@@ -457,7 +457,11 @@ button.topic__lesson:hover span:last-child { text-decoration: underline; text-un
 .offer::backdrop { background: rgba(15, 26, 29, 0.72); }
 .offer__close { position: absolute; top: 12px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--ink); font-size: 30px; line-height: 1; cursor: pointer; }
 .offer__title { max-width: calc(100% - 44px); font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
-.offer__text { margin-top: 8px; font-size: 17px; color: var(--ink-soft); }
+.offer__gift, .gift-link { display: inline-flex; align-items: center; gap: 10px; justify-self: start; margin-top: 12px; padding: 4px 0; border: 0; background: none; color: var(--terra); font: inherit; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.offer__gift svg, .gift-link svg { width: 22px; height: 22px; flex: none; }
+.gift-link { margin-top: 20px; color: var(--paper); font-size: 19px; }
+.gift-link[hidden] { display: none; }
+.offer__label { flex-basis: 100%; margin-bottom: -6px; color: var(--terra); font-size: 15px; font-weight: 700; }
 .offer__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
 .offer__card { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 12px; padding: 20px; background: var(--paper-light); border: 2px solid var(--line); border-radius: 22px; }
 .offer__card--rec { border-color: var(--terra); background: #fff; }

@@ -299,6 +299,7 @@
     if (href.indexOf('/privacy') !== -1) return 'privacy';
     if (href.indexOf('#program') !== -1) return 'program';
     if (href === 'https://restaurantsecret.ru') return 'rs';
+    if (link.classList.contains('app-promo')) return 'app_lesson';
     if (link.classList.contains('ae-wordmark')) return 'app';
     return '';
   }
@@ -1316,6 +1317,24 @@
     dialog.showModal();
   }
 
+  function appPromo() {
+    function store(cls, href, small, name, mark) {
+      return h('a', { class: 'btn app-promo ' + cls, href: href, rel: 'noopener' }, [mark, h('span', {}, [h('small', { text: small }), name])]);
+    }
+    var apple = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    apple.setAttribute('viewBox', '0 0 24 24'); apple.setAttribute('width', '24'); apple.setAttribute('height', '24'); apple.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('fill', 'currentColor'); path.setAttribute('d', 'M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3.100.7c1.300 0 2.100-1.100 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700-.1 0-2.600-1-2.600-3.700zM14.100 5.800c.6-.8 1.100-1.900.9-3-1 0-2.100.6-2.800 1.400-.6.700-1.100 1.800-1 2.900 1.100.100 2.200-.5 2.900-1.300z');
+    apple.appendChild(path);
+    return h('section', { class: 'cta cta--app', 'aria-labelledby': 'app-title' }, [
+      h('div', {}, [h('h2', { class: 'cta__title', id: 'app-title', text: 'Выбирайте еду тоже по фактам' }), h('p', { class: 'cta__text', text: 'Приложение AnyEat показывает реальные КБЖУ меню ресторанов и проверенную базу СНГ продуктов' })]),
+      h('div', { class: 'cta__actions' }, [
+        store('btn--ink', 'https://apps.apple.com/ru/app/id6799767816', 'Загрузить в', 'App Store', apple),
+        store('btn--line', 'https://www.rustore.ru/catalog/app/ru.restaurantsecret.android', 'Скачать из', 'RuStore', h('img', { src: '/assets/rustore.svg', width: '24', height: '24', alt: '' }))
+      ])
+    ]);
+  }
+
   function renderFree(outline, app) {
     var found = allLessons(outline).filter(function (item) { return item.lesson.free; })[0];
     if (!found) {
@@ -1346,7 +1365,7 @@
         content: content,
         badges: true,
         action: content ? null : h('p', { class: 'free-note', text: expired ? 'Ссылка устарела. Нажмите «Бесплатный урок» в боте ещё раз.' : 'Доступ к уроку в Telegram-боте: без оплаты и без карты.' }),
-        footer: cta
+        footer: h('div', {}, [cta, appPromo()])
       });
       var video = app.querySelector('video.video');
       if (video) {

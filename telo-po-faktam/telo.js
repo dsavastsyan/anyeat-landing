@@ -10,7 +10,7 @@
   var SESSION_KEY = 'telo_course_session_v1';
   // Тариф, увиденный при последнем входе: по нему шапка решает, показывать ли «Мои уроки».
   var TIER_KEY = 'telo_course_tier_v1';
-  // Доступ, бесплатный урок и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026).
+  // Доступ и оплата оформляются в Telegram-боте курса (решение Даши 15.12.2026), бесплатный урок открыт на сайте.
   // TODO: подставить ссылку на бота (например 'https://t.me/имя_бота'), когда бот будет создан в BotFather.
   // Пока ссылки пусты: кнопка бесплатного урока ведёт на страницу урока, кнопки тарифов показывают пояснение.
   var BOT_URL = 'https://t.me/telopofactam_bot';
@@ -231,7 +231,7 @@
     try { host = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { /* не адрес */ }
     // Ссылки из профилей несут метку ?from=: по адресу перехода TikTok и Rutube не отличить.
     var from = new URLSearchParams(location.search).get('from') || '';
-    track('referrer', /^(instagram|youtube|tiktok|vk|rutube)$/.test(from) ? from : !host ? 'direct' : /(^|\.)anyeat\.ru$/.test(host) ? 'site'
+    track('referrer', /^(instagram|instagram_dm|youtube|tiktok|vk|rutube)$/.test(from) ? from : !host ? 'direct' : /(^|\.)anyeat\.ru$/.test(host) ? 'site'
       : /instagram/.test(host) ? 'instagram' : /(^|\.)t\.me$|telegram/.test(host) ? 'telegram'
       : /youtube|youtu\.be/.test(host) ? 'youtube' : /(^|\.)vk\.(com|ru)$/.test(host) ? 'vk'
       : /google|yandex|ya\.ru|bing|duckduckgo/.test(host) ? 'search' : 'other');
@@ -859,7 +859,7 @@
     row.scrollIntoView({ block: 'center' });
   }
 
-  /* Бесплатный урок открывается по личной ссылке из Telegram-бота: без неё вместо плеера ссылка на бота. */
+  /* Сервер бесплатный урок не отдал (не отвечает или старая версия): вместо плеера ссылка на бота. */
   function telegramBlock() {
     return h('a', { class: 'player', href: botLink('free', BASE + 'free/'), 'aria-label': 'Получить доступ к бесплатному уроку в Telegram' }, [
       h('span', { class: 'player__play' }, [(function () { var s = icon('play'); s.setAttribute('fill', 'currentColor'); return s; })()]),
@@ -898,7 +898,11 @@
     renderTariffs(outline, s);
     setText('#faq-tiers', 'Числом тем. «Основы»: ' + topicsForTier(outline, 'osnovy') + ', «Полный»: ' + topicsForTier(outline, 'polny') + ', «Максимум»: все ' + s.topics + ' и обновления курса.');
     initSticky();
-    [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) { a.setAttribute('href', botLink(a.getAttribute('data-bot'), BASE + 'free/')); });
+    // «Бесплатный урок» ведёт сразу на страницу урока; остальные кнопки с data-bot идут в бота.
+    [].forEach.call(document.querySelectorAll('[data-bot]'), function (a) {
+      var param = a.getAttribute('data-bot');
+      if (param !== 'free') a.setAttribute('href', botLink(param, BASE + 'free/'));
+    });
     if (location.hash) {
       var target = document.getElementById(location.hash.slice(1));
       if (target) target.scrollIntoView();
@@ -1323,7 +1327,7 @@
       return { lesson: item, state: item.id === lesson.id ? 'current' : 'locked', href: BASE + 'free/', hint: 'в курсе' };
     });
 
-    // content есть только у того, кто пришёл по ссылке из бота; остальным показываем кнопку в Telegram.
+    // content есть у всех, пока отвечает сервер курса; без него показываем кнопку в Telegram.
     function show(content, expired) {
       var cta = h('section', { class: 'cta', 'aria-labelledby': 'cta-title' }, [
         h('div', {}, [h('h2', { class: 'cta__title', id: 'cta-title', text: 'Хотите разобрать остальные темы?' }), h('p', { class: 'cta__text', text: 'Выберите тариф по необходимому уровню: от понимания базовых принципов работы тела до экспертного владения физиологией тренировок.' })]),
@@ -1354,10 +1358,9 @@
 
     authenticate().then(function (auth) {
       if (auth && auth.tier) TIER = auth.tier;
-      if (!getSession()) return show(null, Boolean(auth && auth.error));
       return api('/api/course/lesson/' + encodeURIComponent(lesson.id)).then(function (r) {
         var open = r.status === 200 && !r.body.telegram_only;
-        if (!open) return show(null, false);
+        if (!open) return show(null, Boolean(auth && auth.error));
         return dictLoad(TIER === 'maksimum' ? 'server' : 'trial').then(function () { show(r.body, false); });
       });
     }).catch(function () { show(null, false); });

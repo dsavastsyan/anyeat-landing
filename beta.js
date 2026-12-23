@@ -2,8 +2,8 @@
   'use strict';
 
   // Ссылки на скачивание. Пустая ссылка: кнопка показывает подсказку «скоро».
-  // appstore и rustore: страницы AnyEat в магазинах.
-  var LINKS = { appstore: 'https://apps.apple.com/ru/app/id6799767816', rustore: 'https://www.rustore.ru/catalog/app/ru.restaurantsecret.android' };
+  // appstore: страница в App Store. rustore: пока прямой APK (в RuStore старая версия).
+  var LINKS = { appstore: 'https://apps.apple.com/ru/app/id6799767816', rustore: 'https://anyeat.ru/downloads/AnyEat.apk' };
 
   var API = 'https://pd.restaurantsecret.ru/api';
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

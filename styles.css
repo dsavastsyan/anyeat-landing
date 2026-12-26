@@ -821,10 +821,6 @@ fieldset legend span, .waitlist__form small { color: var(--ink); font-weight: 40
 @keyframes lock { 0%,52% { opacity: 1 } 60%,94% { opacity: 0 } 100% { opacity: 1 } }
 @keyframes open { 0%,54% { opacity: 0 } 64%,94% { opacity: 1 } 100% { opacity: 0 } }
 .plan { padding: clamp(22px,3vw,34px); border-radius: 24px; background: #FFFDF8; box-shadow: 0 14px 34px rgb(43 29 24 / .07); }
-.plan__prices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.plan__price { padding: 14px 16px; border: 1px solid rgb(43 29 24 / .14); border-radius: 16px; }
-.plan__price small { display: block; color: #6A5047; font-size: 13px; }
-.plan__price strong { display: block; font: 500 30px/1.25 Lora, serif; white-space: nowrap; }
 .plan h3 { margin: 22px 0 10px; font: 600 14px "Golos Text", sans-serif; }
 .plan ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
 .plan li { position: relative; padding-left: 22px; }
@@ -832,5 +828,21 @@ fieldset legend span, .waitlist__form small { color: var(--ink); font-weight: 40
 .plan__cta { display: block; margin: 22px 0 10px; padding: 15px; border-radius: 99px; background: #2B1D18; color: #FFFDF8; font-weight: 600; text-align: center; text-decoration: none; }
 .plan p { font-size: 13px; text-align: center; }
 .plan .plan__hint { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(43 29 24 / .12); font-size: 14px; color: #2B1D18; }
+/* переключатель срока */
+.plan__switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 18px; padding: 4px; border: 0; border-radius: 99px; background: #F1EADB; min-width: 0; }
+.plan__switch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plan__switch label { position: relative; cursor: pointer; }
+.plan__switch input { position: absolute; opacity: 0; }
+.plan__switch span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 99px; color: #6A5047; font-weight: 600; transition: background-color .2s ease, color .2s ease; }
+.plan__switch input:checked + span { background: #FFFDF8; color: #2B1D18; box-shadow: 0 3px 10px rgb(43 29 24 / .12); }
+.plan__switch input:focus-visible + span { outline: 2px solid #5F6E49; outline-offset: 2px; }
+.plan__switch b { padding: 2px 8px; border-radius: 99px; background: #E9EDDD; color: #4E5C3A; font-size: 12px; }
+.plan__prices { display: grid; text-align: center; }
+.plan__price { grid-area: 1 / 1; align-self: center; }
+.plan:has(input[value="year"]:checked) .plan__price--month, .plan:has(input[value="month"]:checked) .plan__price--year { visibility: hidden; }
+.plan .plan__price p { color: #6A5047; font-size: 16px; }
+.plan__price strong { color: #2B1D18; font: 500 44px/1.15 Lora, serif; white-space: nowrap; }
+.plan__price small { display: block; color: #6A5047; font-size: 14px; }
+.plan__price em { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 99px; background: #E9EDDD; color: #4E5C3A; font-size: 14px; font-style: normal; font-weight: 600; }
 @media (max-width: 800px) { .sub { grid-template-columns: 1fr; gap: 26px; padding: 22px; border-radius: 24px; } }
 @media (prefers-reduced-motion: reduce) { .sync * , .sync *::after { animation: none !important; } .sync__ok, .sync__row::after { opacity: 1; } .sync__lock { opacity: 0; } }

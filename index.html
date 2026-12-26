@@ -49,7 +49,7 @@
     }
     </script>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
   </head>
   <body>
     <header class="site-header">
@@ -186,13 +186,13 @@
           </div>
           <div class="gallery__viewport" id="gallery-viewport" aria-label="Экраны AnyEat">
             <div class="gallery__track">
-              <img src="assets/store/kbzhu-restoranov.webp" alt="КБЖУ ресторанов уже в твоём трекере" loading="lazy" width="560" height="1217">
-              <img src="assets/store/vsya-eda.webp" alt="Вся еда в одном месте" loading="lazy" width="560" height="1217">
-              <img src="assets/store/filtry.webp" alt="Фильтры, которые экономят время" loading="lazy" width="560" height="1217">
-              <img src="assets/store/baza-produktov.webp" alt="Только верифицированная база продуктов" loading="lazy" width="560" height="1217">
-              <img src="assets/store/dnevnik.webp" alt="Следи за нормой дня" loading="lazy" width="560" height="1217">
-              <img src="assets/store/skaner.webp" alt="Легко сканируй продукты" loading="lazy" width="560" height="1217">
-              <img src="assets/store/recepty.webp" alt="Собирай свои рецепты" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-vsya-eda.webp" alt="Вся еда в одном месте" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-restorany.webp" alt="КБЖУ блюд ресторанов" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-odnoy-frazoy.webp" alt="Запись еды одной фразой" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-ratsion.webp" alt="Рацион на неделю" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-baza-produktov.webp" alt="База продуктов" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-dnevnik.webp" alt="Дневник питания" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-statistika.webp" alt="Статистика питания" loading="lazy" width="560" height="1217">
             </div>
           </div>
         </div>
@@ -215,9 +215,14 @@
     </div>
   </div>
   <div class="plan">
+    <fieldset class="plan__switch">
+      <legend>Срок подписки</legend>
+      <label><input type="radio" name="term" value="month"><span>Месяц</span></label>
+      <label><input type="radio" name="term" value="year" checked><span>Год <b>-58%</b></span></label>
+    </fieldset>
     <div class="plan__prices">
-      <div class="plan__price"><small>Месяц</small><strong>299 ₽</strong><small>в месяц</small></div>
-      <div class="plan__price"><small>Год</small><strong>1 490 ₽</strong><small>124 ₽ в месяц</small></div>
+      <div class="plan__price plan__price--month"><p><strong>299 ₽</strong> в месяц</p><small>За год выйдет 3 588 ₽</small></div>
+      <div class="plan__price plan__price--year"><p><strong>1 490 ₽</strong> в год</p><small>Это 124 ₽ в месяц вместо 299 ₽</small><em>Вы экономите 2 098 ₽ в год</em></div>
     </div>
     <h3>Всё, что входит в подписку</h3>
     <ul><li>Меню всех ресторанов с КБЖУ</li><li>Дневник питания и цели по КБЖУ</li><li>Избранные рестораны и блюда</li><li>Поиск по всем меню без ограничений</li></ul>

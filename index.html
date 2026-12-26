@@ -15,11 +15,11 @@
     <meta property="og:url" content="https://anyeat.ru/">
     <meta property="og:title" content="AnyEat — КБЖУ ресторанов, штрихкоды и дневник питания">
     <meta property="og:description" content="AnyEat: КБЖУ блюд ресторанов, сканер штрихкодов продуктов и дневник питания в одном приложении. Для iPhone и Android.">
-    <meta property="og:image" content="https://anyeat.ru/assets/hero-cafe.webp">
+    <meta property="og:image" content="https://anyeat.ru/assets/og.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AnyEat — КБЖУ ресторанов, штрихкоды и дневник питания">
     <meta name="twitter:description" content="AnyEat: КБЖУ блюд ресторанов, сканер штрихкодов продуктов и дневник питания в одном приложении. Для iPhone и Android.">
-    <meta name="twitter:image" content="https://anyeat.ru/assets/hero-cafe.webp">
+    <meta name="twitter:image" content="https://anyeat.ru/assets/og.jpg">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -28,7 +28,10 @@
           "@type": "Organization",
           "@id": "https://anyeat.ru/#organization",
           "name": "AnyEat",
-          "url": "https://anyeat.ru/"
+          "alternateName": ["Any Eat", "Эни Ит"],
+          "url": "https://anyeat.ru/",
+          "logo": "https://anyeat.ru/assets/logo-mark.svg",
+          "sameAs": ["https://apps.apple.com/ru/app/id6799767816"]
         },
         {
           "@type": "MobileApplication",
@@ -38,6 +41,7 @@
           "description": "AnyEat: КБЖУ блюд ресторанов, сканер штрихкодов продуктов и дневник питания в одном приложении. Для iPhone и Android.",
           "applicationCategory": "HealthApplication",
           "operatingSystem": "iOS, Android",
+          "installUrl": "https://apps.apple.com/ru/app/id6799767816",
           "inLanguage": "ru",
           "publisher": { "@id": "https://anyeat.ru/#organization" }
         }
@@ -45,7 +49,7 @@
     }
     </script>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=3">
   </head>
   <body>
     <header class="site-header">
@@ -57,9 +61,19 @@
         <a href="#how-it-works">Как работает</a>
         <a href="#feedback">Обратная связь</a>
         <a href="https://t.me/telopofactam_bot?start=site">Тело по фактам</a>
+        <a class="site-nav__keep" href="https://restaurantsecret.ru">Веб-версия</a>
+        <button class="site-nav__keep site-nav__account" type="button" id="account-open" aria-haspopup="dialog">Личный кабинет</button>
       </nav>
-      <a class="button button--small button--outline" href="https://restaurantsecret.ru">RestaurantSecret <svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4.2 3H9v4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </header>
+
+    <dialog class="redirect" id="account-dialog" aria-labelledby="account-title">
+      <h2 id="account-title">Кабинет в веб-версии</h2>
+      <p>Сейчас вы перейдёте на restaurantsecret.ru - это веб-версия AnyEat. Подписка, оформленная там, работает и в приложении</p>
+      <div class="redirect__actions">
+        <a class="button button--solid" href="https://restaurantsecret.ru/account">Перейти</a>
+        <form method="dialog"><button class="button redirect__stay">Остаться здесь</button></form>
+      </div>
+    </dialog>
 
     <main id="top">
       <section class="hero section-shell" aria-labelledby="hero-title">
@@ -77,9 +91,12 @@
         </div>
         <p class="hero__meta">Вместе создаём Ваш идеальный трекер</p>
 
-        <div class="stage" id="stage" aria-label="Рука с телефоном: в приложении AnyEat открыто меню ресторана с КБЖУ блюд">
+        <div class="stage" id="stage" aria-label="Рука с телефоном: в приложении AnyEat по очереди показаны КБЖУ блюд ресторанов, рацион на неделю и запись еды фразой">
           <div class="stage__glow" aria-hidden="true"></div>
-          <img class="stage__photo" src="assets/hero-cafe.webp" alt="Девушка держит телефон с AnyEat над столом в кафе" width="1536" height="1024" fetchpriority="high">
+          <div class="stage__clip"><div class="stage__canvas">
+            <img class="stage__photo" src="assets/hero-cafe.webp" alt="Девушка держит телефон с приложением AnyEat над столом в кафе" width="1536" height="1024" fetchpriority="high">
+            <div class="screen" aria-hidden="true"><div class="screen__in"><div class="s-status"><b>13:06</b><span class="s-island"></span><span class="s-batt"></span></div><div class="s-logo">Any<em>Eat</em></div><div class="s-scenes"><div class="s-scene is-on"><h3>Знайте КБЖУ блюд в&nbsp;ресторанах</h3><span class="s-badge">КБЖУ от заведения</span><div class="s-card s-dish rise" style="--d:0.25s"><div class="s-row"><small>Brasserie lambic</small><em>442<i> ккал</i></em></div><strong>Жареная барабулька</strong><small>210 г</small><div class="s-line"><s style="flex:172;background:#5f6e49"></s><s style="flex:54;background:#d49830"></s><s style="flex:172;background:#a96347"></s></div><div class="s-leg"><span><u style="background:#5f6e49"></u>Белки <b>43</b></span><span><u style="background:#d49830"></u>Жиры <b>6</b></span><span><u style="background:#a96347"></u>Углеводы <b>43</b></span></div></div><div class="s-card s-dish rise" style="--d:0.60s"><div class="s-row"><small>Erwin</small><em>332<i> ккал</i></em></div><strong>Гребешок с лососем</strong><small>150 г</small><div class="s-line"><s style="flex:112;background:#5f6e49"></s><s style="flex:63;background:#d49830"></s><s style="flex:176;background:#a96347"></s></div><div class="s-leg"><span><u style="background:#5f6e49"></u>Белки <b>28</b></span><span><u style="background:#d49830"></u>Жиры <b>7</b></span><span><u style="background:#a96347"></u>Углеводы <b>44</b></span></div></div><div class="s-card s-dish rise" style="--d:0.95s"><div class="s-row"><small>Casa agave</small><em>394<i> ккал</i></em></div><strong>Филе миньон</strong><small>380 г</small><div class="s-line"><s style="flex:244;background:#5f6e49"></s><s style="flex:81;background:#d49830"></s><s style="flex:72;background:#a96347"></s></div><div class="s-leg"><span><u style="background:#5f6e49"></u>Белки <b>61</b></span><span><u style="background:#d49830"></u>Жиры <b>9</b></span><span><u style="background:#a96347"></u>Углеводы <b>18</b></span></div></div></div><div class="s-scene"><h3>Рацион на неделю по вашим вкусам</h3><p class="s-sub">Под вашу цель и вкусы, с продуктами из ваших магазинов</p><div class="s-total rise" style="--d:.25s"><div class="s-row"><span><b>1 779</b> <small>из 1 839 ккал</small></span><mark>соответствует цели</mark></div><div class="s-track"><i></i></div><small>Б 103 · Ж 52 · У 224</small></div><p class="s-meal rise" style="--d:.45s"><b>Завтрак</b> 399 ккал</p><div class="s-card s-item rise" style="--d:0.6s"><img src="assets/screens/omelet.jpg" alt="" width="132" height="88"><div><strong>Омлет из духовки с помидорами и кабачком</strong><small>383 г · 40 мин</small></div><em>287<i> ккал</i></em></div><div class="s-card s-item rise" style="--d:0.8s"><span class="s-letter">Й</span><div><strong>Йогурт термостатный Простоквашино натуральный 4%</strong><small>Перекрёсток · 1 упаковка · 160 г</small></div><em>112<i> ккал</i></em></div><p class="s-meal rise" style="--d:.85s"><b>Обед</b> 586 ккал</p><div class="s-card s-item rise" style="--d:1.0s"><img src="assets/screens/soup.jpg" alt="" width="132" height="88"><div><strong>Грибной суп с перловкой и курицей</strong><small>527 г · 60 мин · ×1,5</small></div><em>466<i> ккал</i></em></div><div class="s-card s-item rise" style="--d:1.2s"><span class="s-letter">Х</span><div><strong>Хлеб Дарницкий ЩелковоХлеб</strong><small>Перекрёсток · 60 г</small></div><em>120<i> ккал</i></em></div></div><div class="s-scene"><h3>Записывайте еду фразой или по фото</h3><p class="s-sub">ИИ подберёт реальные продукты из нашей базы данных, а вы проверите граммы и состав</p><div class="s-card s-said rise" style="--d:.2s"><img src="assets/screens/sandwich.jpg" alt="" width="132" height="88"><span>бутерброд с маслом и икрой</span></div><div class="s-card s-product"><div class="s-row s-head"><strong>Бутерброд с маслом и икрой</strong><em><span class="total">374</span><i> ккал</i></em></div><div class="s-ing rise s-edit" style="--d:0.7s"><div><strong>Батон нарезной ВкусВилл</strong><small>Добавили сами, проверьте</small></div><div class="s-g"><span><b class="g">60</b> г</span><small class="k">155 ккал</small></div></div><div class="s-ing rise " style="--d:1.0s"><div><strong>Масло сливочное</strong><small>Масло сливочное Глобус 82,5%</small></div><div class="s-g"><span><b class="g">20</b> г</span><small class="k">150 ккал</small></div></div><div class="s-ing rise " style="--d:1.3s"><div><strong>Икра красная</strong><small>Икра горбуши Корсаков зернистая</small></div><div class="s-g"><span><b class="g">30</b> г</span><small class="k">69 ккал</small></div></div></div></div></div><div class="s-dots"><i class="is-on"></i><i></i><i></i></div><div class="s-btn">Рассчитать мою норму</div><div class="s-link">Сначала посмотреть блюда</div><div class="s-login">Уже есть аккаунт? <b>Войти</b></div></div></div>
+          </div></div>
           <div class="float float--dish" data-depth="1.4" aria-hidden="true">
             <span class="float__icon float__icon--coral"></span>
             <div><small class="float__place">Грин парк</small><strong>Сибас на гриле</strong><small>370 ккал · Б 64 г</small></div>
@@ -228,9 +245,9 @@
     <footer class="site-footer section-shell">
       <a class="wordmark" href="#top" aria-label="AnyEat, наверх"><img class="wordmark__mark" src="assets/logo-mark.svg" alt="" aria-hidden="true"><img class="wordmark__text" src="assets/wordmark.svg" alt="AnyEat" width="312" height="108"></a>
       <p>Ешь вкусно, выбирай осознанно.</p>
-      <a href="https://restaurantsecret.ru">RestaurantSecret <svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4.2 3H9v4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="https://restaurantsecret.ru">Веб-версия <svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4.2 3H9v4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <p class="site-footer__copy"><span>© 2026 AnyEat</span><a href="https://restaurantsecret.ru/privacy" target="_blank" rel="noopener">Политика конфиденциальности</a></p>
     </footer>
-    <script src="beta.js" defer></script>
+    <script src="beta.js?v=3" defer></script>
   </body>
 </html>

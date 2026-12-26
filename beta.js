@@ -41,6 +41,49 @@
     });
   });
 
+  // --- Личный кабинет: сначала предупреждаем о переходе --------------------
+  var accountOpen = document.getElementById('account-open');
+  var accountDialog = document.getElementById('account-dialog');
+  if (accountOpen && accountDialog) {
+    accountOpen.addEventListener('click', function () {
+      if (accountDialog.showModal) accountDialog.showModal();
+      else if (window.confirm('Перейти в веб-версию AnyEat на restaurantsecret.ru?')) window.location.href = 'https://restaurantsecret.ru/account';
+    });
+    accountDialog.addEventListener('click', function (event) { if (event.target === accountDialog) accountDialog.close(); });
+  }
+
+  // --- Экран телефона: три сцены листаются по кругу -----------------------
+  var screenIn = document.querySelector('.screen__in');
+  if (screenIn) {
+    var canvas = screenIn.closest('.stage__canvas');
+    var fit = function () { screenIn.style.setProperty('--k', (canvas.offsetWidth * (277 / 1536) / 402).toFixed(4)); };
+    fit();
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(canvas); else window.addEventListener('resize', fit);
+
+    var scenes = screenIn.querySelectorAll('.s-scene');
+    var dots = screenIn.querySelectorAll('.s-dots i');
+    var edit = screenIn.querySelector('.s-edit');
+    var total = screenIn.querySelector('.total');
+    var shown = 0, timers = [];
+    var amounts = function (g, k, sum) { edit.querySelector('.g').textContent = g; edit.querySelector('.k').textContent = k + ' ккал'; total.textContent = sum; };
+    var later = function (ms, fn) { timers.push(window.setTimeout(fn, ms)); };
+    var show = function (next) {
+      timers.forEach(window.clearTimeout); timers = [];
+      shown = next;
+      scenes.forEach(function (node, i) { node.classList.toggle('is-on', i === next); });
+      dots.forEach(function (node, i) { node.classList.toggle('is-on', i === next); });
+      // В последней сцене человек поправляет граммы хлеба: 60 → 50.
+      if (next === 2) {
+        amounts(60, 155, 374); edit.classList.remove('is-editing');
+        later(2200, function () { edit.classList.add('is-editing'); });
+        later(2700, function () { amounts(50, 129, 348); });
+        later(3400, function () { edit.classList.remove('is-editing'); });
+      }
+      later(5200, function () { show((shown + 1) % scenes.length); });
+    };
+    if (!reduceMotion) show(0);
+  }
+
   // --- Форма обратной связи ----------------------------------------------
   var fbForm = document.getElementById('feedback-form');
   if (fbForm) {
@@ -94,7 +137,7 @@
   var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (stage && !reduceMotion && finePointer) {
     var floats = stage.querySelectorAll('.float');
-    var photo = stage.querySelector('.stage__photo');
+    var photo = stage.querySelector('.stage__canvas');
     var raf = 0;
     var tx = 0, ty = 0;
 

@@ -49,7 +49,7 @@
     }
     </script>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=5">
   </head>
   <body>
     <header class="site-header">
@@ -59,6 +59,7 @@
       </a>
       <nav class="site-nav" aria-label="Основная навигация">
         <a href="#how-it-works">Как работает</a>
+        <a href="#subscription">Подписка</a>
         <a href="#feedback">Обратная связь</a>
         <a href="https://t.me/telopofactam_bot?start=site">Тело по фактам</a>
         <a class="site-nav__keep" href="https://restaurantsecret.ru">Веб-версия</a>
@@ -185,17 +186,51 @@
           </div>
           <div class="gallery__viewport" id="gallery-viewport" aria-label="Экраны AnyEat">
             <div class="gallery__track">
-              <img src="assets/store/kbzhu-restoranov.webp" alt="КБЖУ ресторанов уже в твоём трекере" loading="lazy" width="560" height="1217">
-              <img src="assets/store/vsya-eda.webp" alt="Вся еда в одном месте" loading="lazy" width="560" height="1217">
-              <img src="assets/store/filtry.webp" alt="Фильтры, которые экономят время" loading="lazy" width="560" height="1217">
-              <img src="assets/store/baza-produktov.webp" alt="Только верифицированная база продуктов" loading="lazy" width="560" height="1217">
-              <img src="assets/store/dnevnik.webp" alt="Следи за нормой дня" loading="lazy" width="560" height="1217">
-              <img src="assets/store/skaner.webp" alt="Легко сканируй продукты" loading="lazy" width="560" height="1217">
-              <img src="assets/store/recepty.webp" alt="Собирай свои рецепты" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-vsya-eda.webp" alt="Вся еда в одном месте" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-restorany.webp" alt="КБЖУ блюд ресторанов" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-odnoy-frazoy.webp" alt="Запись еды одной фразой" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-ratsion.webp" alt="Рацион на неделю" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-baza-produktov.webp" alt="База продуктов" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-dnevnik.webp" alt="Дневник питания" loading="lazy" width="560" height="1217">
+              <img src="assets/store/121-statistika.webp" alt="Статистика питания" loading="lazy" width="560" height="1217">
             </div>
           </div>
         </div>
       </section>
+
+      <section class="sub section-shell" id="subscription" aria-labelledby="sub-title">
+  <div>
+    <h2 id="sub-title">Одна подписка для сайта и приложения</h2>
+    <p>Оформите подписку один раз и пользуйтесь ею на сайте, iPhone и Android под одним аккаунтом</p>
+    <div class="sync" aria-hidden="true">
+      <div class="sync__col">
+        <div class="sync__web"><div class="sync__bar"><i></i><i></i><i></i></div><div class="sync__price">1 490 ₽</div><div class="sync__pay">Оформить</div><div class="sync__ok"><b>✓</b>Готово</div></div>
+        Оформили подписку на сайте
+      </div>
+      <div class="sync__wire"><i></i></div>
+      <div class="sync__col">
+        <div class="sync__app"><div class="sync__row"></div><div class="sync__row"></div><div class="sync__row"></div><div class="sync__row"></div><div class="sync__lock"><svg viewBox="0 0 24 24" fill="none" stroke="#2B1D18" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg></div></div>
+        Подписка уже доступна в приложении
+      </div>
+    </div>
+  </div>
+  <div class="plan">
+    <fieldset class="plan__switch">
+      <legend>Срок подписки</legend>
+      <label><input type="radio" name="term" value="month"><span>Месяц</span></label>
+      <label><input type="radio" name="term" value="year" checked><span>Год <b>-58%</b></span></label>
+    </fieldset>
+    <div class="plan__prices">
+      <div class="plan__price plan__price--month"><p><strong>299 ₽</strong> в месяц</p><small>За год выйдет 3 588 ₽</small></div>
+      <div class="plan__price plan__price--year"><p><strong>1 490 ₽</strong> в год</p><small>Это 124 ₽ в месяц вместо 299 ₽</small><em>Вы экономите 2 098 ₽ в год</em></div>
+    </div>
+    <h3>Всё, что входит в подписку</h3>
+    <ul><li>Все рестораны с КБЖУ</li><li>Дневник питания, сканер продуктов</li><li>Подбор рациона по Вашим предпочтениям</li><li>Ввод продуктов по фразе или фото</li><li>Рецепты</li></ul>
+    <a class="plan__cta" href="https://restaurantsecret.ru/tariffs/">Оформить подписку на сайте</a>
+    <p>3 дня бесплатно, затем оплата списывается автоматически, отменить подписку можно в любой момент</p>
+    <p class="plan__hint">Уже оформили подписку на сайте? Войдите в приложение с той же почтой</p>
+  </div>
+</section>
 
       <section class="feedback section-shell" id="feedback" aria-labelledby="feedback-title">
         <div class="feedback__copy">
